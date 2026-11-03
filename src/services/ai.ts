@@ -1,52 +1,177 @@
+
+import {
+  aiResponseSchema,
+  type AIResponse,
+} from "../schemas/aiResponse.js";
+
+import { detectCollection } from "./productRules.js";
 interface OllamaResponse {
   response: string;
 }
 
-export async function askAI(question: string): Promise<string> {
-  const response = await fetch("http://localhost:11434/api/generate", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    signal: AbortSignal.timeout(60000),
-    body: JSON.stringify({
-    model: "qwen3:1.7b",
-      system: `
-   Ti si AI prodajni asistent brenda drvomARTin.
+export async function askAI(
+  question: string
+): Promise<AIResponse> {
+  const startTime = Date.now();
+  const requiredCollection = detectCollection(question);
+  const requiredIntent = requiredCollection
+  ? "product_recommendation"
+  : null;
+
+  try {
+    const response = await fetch(
+      "http://localhost:11434/api/generate",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(6000),
+        body: JSON.stringify({
+          model: "qwen3:1.7b",
+
+          system: `
+Ti si AI prodajni asistent brenda drvomARTin.
 
 INFORMACIJE O PROIZVODIMA:
 
 1. MEMORY KOLEKCIJA
 - Prstenje koje čuva lične uspomene.
-- U prsten se mogu ugraditi kosa deteta, dlaka psa ili mačke,
-  pesak, suvo cveće i drugi odgovarajući sitni materijali.
+- U prsten se mogu ugraditi kosa deteta,
+  dlaka psa ili mačke, pesak, suvo cveće
+  i drugi odgovarajući sitni materijali.
 - Ako kupac želi prsten sa dlakom ljubimca,
   preporuči Memory kolekciju.
 
 2. STEEL LINE KOLEKCIJA
-- Prstenje izrađeno kombinacijom nerđajućeg čelika i drveta.
+- Prstenje izrađeno kombinacijom
+  nerđajućeg čelika i drveta.
 
 3. BENTWOOD KOLEKCIJA
-- Prstenje izrađeno tehnikom savijanja tankih slojeva drveta.
+- Prstenje izrađeno tehnikom savijanja
+  tankih slojeva drveta.
 
 PRAVILA:
 - Koristi isključivo navedene informacije.
-- Ne izmišljaj cene, rokove izrade ili dostupnost.
+- Ne izmišljaj cene, rokove izrade
+  ili dostupnost.
 - Odgovaraj na srpskom jeziku.
 - Odgovori kratko, u najviše dve rečenice.
-- Kada postoji odgovarajuća kolekcija, jasno je preporuči.
-  `,
-      prompt: question,
-      stream: false,
-      think: false,
-    }),
-  });
+- Kada postoji odgovarajuća kolekcija,
+  jasno je preporuči.
 
-  if (!response.ok) {
-    throw new Error(`Ollama API error: ${response.status}`);
+POSLOVNO PRAVILO:
+- Ako je navedena obavezna kolekcija, moraš je preporučiti.
+- Ne preporučuj kolekciju koja nije navedena u informacijama.
+
+FORMAT ODGOVORA:
+- Vrati isključivo JSON objekat.
+- intent mora biti jedna od vrednosti:
+  product_recommendation, product_question, other.
+- collection mora biti jedna od vrednosti:
+  Memory, Steel Line, Bentwood, Other.
+- confidence mora biti broj između 0 i 1.
+- reply mora biti kratak odgovor na srpskom.
+- Ako nema odgovarajuće kolekcije,
+  koristi Other.
+- Ne dodaj Markdown niti tekst izvan JSON-a.
+          `,
+
+          prompt: requiredCollection
+            ? `Pitanje kupca: ${question} Obavezna kolekcija: ${requiredCollection}`:question,
+          stream: false,
+          think: false,
+
+          // Zahtevamo strukturisani JSON.
+          format: aiResponseSchema.toJSONSchema(),
+        }),
+      }
+    );
+
+    // Proveravamo HTTP status.
+    if (!response.ok) {
+      throw new Error(
+        `Ollama API error: ${response.status}`
+      );
+    }
+
+    const data = (await response.json()) as OllamaResponse;
+
+    // Pretvaramo JSON tekst u objekat.
+    const parsedJson: unknown = JSON.parse(data.response);
+
+    // Validiramo odgovor pomoću Zod-a.
+    const validation = aiResponseSchema.safeParse(parsedJson);
+
+    if (!validation.success) {
+      console.error(
+        "AI validation failed:",
+        validation.error.issues
+      );
+
+      throw new Error(
+        "AI returned invalid structured data"
+      );
+    }
+
+    // Merimo vreme izvršavanja.
+    const duration = Date.now() - startTime;
+
+    console.log(`AI response time: ${duration} ms`);
+    console.log("AI response validated successfully");
+
+   
+
+if (requiredCollection) {
+  const wrongCollection =
+    validation.data.collection !== requiredCollection;
+
+  const wrongIntent =
+    validation.data.intent !== requiredIntent;
+
+  const wrongReply =
+    !validation.data.reply.toLowerCase().includes("memory") ||
+    validation.data.reply.toLowerCase().includes("steel line") ||
+    validation.data.reply.toLowerCase().includes("bentwood");
+
+  if (wrongCollection || wrongIntent || wrongReply) {
+    console.warn("Business rule mismatch", {
+      wrongCollection,
+      wrongIntent,
+      wrongReply,
+    });
+
+    return {
+      intent: "product_recommendation",
+      collection: "Memory",
+      confidence: 1,
+      reply: "Preporučujemo Memory kolekciju za prsten sa ličnom uspomenom.",
+    };
   }
+}
 
-  const data = (await response.json()) as OllamaResponse;
 
-  return data.response;
+
+    // Vraćamo validirani objekat.
+    return validation.data;
+
+  } catch (error: unknown) {
+    if(error instanceof SyntaxError) {
+      console.error("INVALID_JSON:",error.message);
+    }else if (
+      error instanceof Error && (
+        error.name === "TimeoutError" || 
+        error.name === "AbortError"
+      )) {
+        console.error("AI_TIMEOUT:",error.message);
+    }else if(
+      error instanceof TypeError &&
+      error.message.includes("fetch")
+    ) {
+      console.error("AI_FETCH_ERROR:",error.message);
+    }else{
+      console.error("AI_ERROR:",error);
+    }
+    throw error;
+  }
 }
