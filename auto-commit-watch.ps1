@@ -1,11 +1,22 @@
 $RepoPath = "D:\AI curs projekti\drvomartin-ai-assistant"
 $DebounceSeconds = 10
+$LogPath = Join-Path $RepoPath "auto-commit.log"
 
 $script:hasPendingChange = $false
 $script:lastRelevantEventTime = [DateTime]::UtcNow
 $script:commitInProgress = $false
 $script:watcher = $null
 $script:eventSubscriptions = @()
+
+function Write-AutoCommitLog {
+    param(
+        [string]$Message
+    )
+
+    $timestamp = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
+    $line = "[$timestamp] $Message"
+    Add-Content -Path $LogPath -Value $line
+}
 
 function Remove-RepoWatcher {
     if ($script:watcher) {
