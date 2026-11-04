@@ -134,10 +134,13 @@ function Invoke-AutoCommit {
             throw "git commit failed; changes were left staged and uncommitted."
         }
 
+        Write-AutoCommitLog "Auto-commit created: $($message.Subject)"
         Write-Host "Auto-commit created: $($message.Subject)"
     }
     catch {
-        Write-Error "Auto-commit failed: $($_.Exception.Message)"
+        $errorMessage = $_.Exception.Message
+        Write-AutoCommitLog "Auto-commit failed: $errorMessage"
+        Write-Error "Auto-commit failed: $errorMessage"
     }
     finally {
         $script:commitInProgress = $false
