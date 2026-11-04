@@ -16,3 +16,7 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local auto-commit tooling
+auto-commit-watch.ps1
+auto-commit.log
