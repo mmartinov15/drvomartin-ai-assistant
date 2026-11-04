@@ -1,3 +1,5 @@
+import { detectPurchaseIntent } from "./intentRules.js";
+
 
 import {
   classificationSchema,
@@ -30,13 +32,31 @@ KOLEKCIJE:
 - Bentwood: prstenje od savijenih slojeva drveta.
 - Other: kada nijedna kolekcija nije jasno određena.
 
+
 NAMERA:
-- product_recommendation: kupac želi, traži
-  ili bira prsten.
-- product_question: kupac traži informacije
-  o proizvodu ili mogućnostima izrade.
-- other: pitanja koja nisu o izboru
-  ili karakteristikama proizvoda.
+
+product_recommendation:
+- Kupac izražava želju, potrebu ili nameru
+  da pronađe ili naruči određeni prsten.
+- Ne mora izričito da kaže reč "prsten".
+- Izrazi "želim", "tražim", "voleo bih"
+  i "hoću" uz opis željenog proizvoda
+  označavaju product_recommendation.
+- Ako kupac želi da sačuva uspomenu
+  u prstenu, to je product_recommendation.
+- Ako odbija jedan proizvod, ali traži
+  drugi, to je product_recommendation.
+
+product_question:
+- Kupac traži informaciju o proizvodu,
+  materijalu ili mogućnosti izrade.
+- Ne izražava jasnu želju da izabere
+  ili naruči proizvod.
+
+other:
+- Pitanja koja nisu o izboru,
+  karakteristikama ili izradi proizvoda.
+
 
 PRAVILA:
 - Ako kupac odbija jednu kolekciju,
@@ -66,5 +86,26 @@ PRAVILA:
 
   const parsed: unknown = JSON.parse(data.response);
 
-  return classificationSchema.parse(parsed);
+  
+const classification = classificationSchema.parse(parsed);
+
+const detectedIntent = detectPurchaseIntent(question);
+
+if (
+  detectedIntent === "product_recommendation" &&
+  classification.intent !== detectedIntent
+) {
+  console.log("Intent corrected by business rule", {
+    original: classification.intent,
+    corrected: detectedIntent,
+  });
+
+  return {
+    ...classification,
+    intent: detectedIntent,
+  };
+}
+
+return classification;
+
 }
