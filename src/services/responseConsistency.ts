@@ -15,16 +15,23 @@ export function checkResponseConsistency(
   const reply = response.reply.toLowerCase();
 
   for (const collection of collections) {
-    const mentioned = reply.includes(
-      collection.toLowerCase()
-    );
+    if (collection === response.collection) {
+      continue;
+    }
 
-    if (
-      mentioned &&
-      collection !== response.collection
-    ) {
+    const name = collection.toLowerCase();
+
+    const explicitlyRecommended =
+      reply.includes(`preporu\u010dujemo ${name}`) ||
+      reply.includes(`predla\u017eemo ${name}`);
+
+    const explicitlyRejected =
+      reply.includes(`ne preporu\u010dujemo ${name}`) ||
+      reply.includes(`ne predla\u017eemo ${name}`);
+
+    if (explicitlyRecommended && !explicitlyRejected) {
       issues.push(
-        `Reply mentions ${collection}, ` +
+        `Reply recommends ${collection}, ` +
         `but collection is ${response.collection}`
       );
     }
