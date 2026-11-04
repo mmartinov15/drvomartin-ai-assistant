@@ -1,82 +1,190 @@
 $RepoPath = "D:\AI curs projekti\drvomartin-ai-assistant"
+$DebounceSeconds = 10
 
-$watcher = New-Object System.IO.FileSystemWatcher
-$watcher.Path = $RepoPath
-$watcher.IncludeSubdirectories = $true
-$watcher.EnableRaisingEvents = $true
-$watcher.NotifyFilter = [System.IO.NotifyFilters]'FileName,DirectoryName,LastWrite,CreationTime,LastAccess,Size,Attributes'
-$watcher.Filter = "*"
+$script:hasPendingChange = $false
+$script:lastRelevantEventTime = [DateTime]::UtcNow
+$script:commitInProgress = $false
+$script:watcher = $null
+$script:eventSubscriptions = @()
+
+function Remove-RepoWatcher {
+    if ($script:watcher) {
+        $script:watcher.EnableRaisingEvents = $false
+        $script:watcher.Dispose()
+        $script:watcher = $null
+    }
+
+    foreach ($subscription in $script:eventSubscriptions) {
+        try {
+            Unregister-Event -SubscriptionId $subscription.Id -ErrorAction Stop
+        } catch {}
+    }
+
+    $script:eventSubscriptions = @()
+}
+
+function Get-RepoStatus {
+    $statusOutput = & git -C $RepoPath status --porcelain --untracked-files=all 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "git status failed: $statusOutput"
+    }
+
+    return $statusOutput
+}
+
+function Get-StagedSummary {
+    $stagedOutput = & git -C $RepoPath diff --cached --name-status --no-renames 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "git diff --cached failed: $stagedOutput"
+    }
+
+    $stagedLines = @($stagedOutput | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    if ($stagedLines.Count -eq 0) {
+        throw "No staged changes available to summarize."
+    }
+
+    $paths = @()
+    foreach ($line in $stagedLines) {
+        $parts = $line -split "`t"
+        if ($parts.Count -gt 1) {
+            $paths += $parts[1].Replace('\\', '/')
+        }
+    }
+
+    if ($paths.Count -eq 0) {
+        throw "No file paths were found in the staged diff."
+    }
+
+    $labels = @()
+    if ($paths | Where-Object { $_ -match 'src/services/' }) { $labels += 'service logic' }
+    if ($paths | Where-Object { $_ -match 'src/tests/' }) { $labels += 'tests' }
+    if ($paths | Where-Object { $_ -match 'evals/' }) { $labels += 'evaluation harness' }
+    if ($paths | Where-Object { $_ -match '\.md$' }) { $labels += 'documentation' }
+    if ($paths | Where-Object { $_ -match 'package\.json|tsconfig\.json' }) { $labels += 'project config' }
+
+    if ($labels.Count -eq 0) {
+        $labels = @('repository updates')
+    }
+
+    $baseSummary = ($labels | Select-Object -First 2) -join ' and '
+    $subject = "chore: update $baseSummary"
+
+    $bodyLines = @(
+        'Summary of changes:',
+        ($paths | Select-Object -First 8 | ForEach-Object { "- $_" })
+    )
+    $body = $bodyLines -join "`n"
+
+    return @{ Subject = $subject; Body = $body }
+}
+
+function New-AutoCommitMessage {
+    $stagedText = & git -C $RepoPath diff --cached --name-status --no-renames 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "Unable to inspect staged changes: $stagedText"
+    }
+
+    if ([string]::IsNullOrWhiteSpace($stagedText)) {
+        throw "No staged changes present for a commit message summary."
+    }
+
+    return Get-StagedSummary
+}
 
 function Invoke-AutoCommit {
-    param(
-        [System.Object]$Source,
-        [System.IO.FileSystemEventArgs]$EventArgs
-    )
-
-    $fullPath = $EventArgs.FullPath
-    if ($fullPath -match [regex]::Escape("$RepoPath\\.git")) {
+    if ($script:commitInProgress) {
         return
     }
 
-    Start-Sleep -Milliseconds 500
-
-    $status = & git -C $RepoPath status --porcelain
-    if ([string]::IsNullOrWhiteSpace($status)) {
-        return
-    }
-
+    $script:commitInProgress = $true
     try {
-        & git -C $RepoPath add -A
-
-        $changedFiles = & git -C $RepoPath diff --cached --name-only
-        $changedFiles = @($changedFiles | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-
-        if ($changedFiles.Count -eq 0) {
+        $status = Get-RepoStatus
+        if ([string]::IsNullOrWhiteSpace($status)) {
             return
         }
 
-        $summaryItems = @()
-        foreach ($file in $changedFiles) {
-            $summaryItems += "- $($file.Replace('\', '/'))"
+        & git -C $RepoPath add -A 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "git add -A failed."
         }
 
-        $briefSummary = ($summaryItems | Select-Object -First 3) -join '; '
-        if ([string]::IsNullOrWhiteSpace($briefSummary)) {
-            $briefSummary = 'folder update'
+        $stagedText = & git -C $RepoPath diff --cached --name-status --no-renames 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            throw "git diff --cached failed: $stagedText"
         }
 
-        $subject = "chore: auto-commit on folder change - $briefSummary"
-        $body = @(
-            "Summary of changes:",
-            $summaryItems
-        ) -join "`n"
+        if ([string]::IsNullOrWhiteSpace($stagedText)) {
+            return
+        }
 
-        & git -C $RepoPath commit -m $subject -m $body -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
-        Write-Host "Auto-commit created for: $fullPath"
+        $message = New-AutoCommitMessage
+        & git -C $RepoPath commit -m $message.Subject -m $message.Body 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "git commit failed; changes were left staged and uncommitted."
+        }
+
+        Write-Host "Auto-commit created: $($message.Subject)"
     }
     catch {
-        Write-Host "Auto-commit failed for: $fullPath`n$($_.Exception.Message)"
+        Write-Error "Auto-commit failed: $($_.Exception.Message)"
+    }
+    finally {
+        $script:commitInProgress = $false
+        $script:hasPendingChange = $false
     }
 }
 
-Register-ObjectEvent -InputObject $watcher -EventName Changed -Action {
-    Invoke-AutoCommit -Source $Event.SourceEventArgs -EventArgs $EventArgs
+function Register-RepoWatcher {
+    $script:watcher = New-Object System.IO.FileSystemWatcher
+    $script:watcher.Path = $RepoPath
+    $script:watcher.IncludeSubdirectories = $true
+    $script:watcher.EnableRaisingEvents = $false
+    $script:watcher.NotifyFilter = [System.IO.NotifyFilters]::FileName,
+        [System.IO.NotifyFilters]::DirectoryName,
+        [System.IO.NotifyFilters]::LastWrite,
+        [System.IO.NotifyFilters]::CreationTime,
+        [System.IO.NotifyFilters]::Size
+    $script:watcher.Filter = "*"
+
+    $handler = {
+        param($source, $eventArgs)
+
+        $fullPath = $eventArgs.FullPath
+        if ($fullPath -match [regex]::Escape("$RepoPath\.git")) {
+            return
+        }
+
+        $script:hasPendingChange = $true
+        $script:lastRelevantEventTime = [DateTime]::UtcNow
+    }
+
+    $script:eventSubscriptions += Register-ObjectEvent -InputObject $script:watcher -EventName Changed -Action $handler
+    $script:eventSubscriptions += Register-ObjectEvent -InputObject $script:watcher -EventName Created -Action $handler
+    $script:eventSubscriptions += Register-ObjectEvent -InputObject $script:watcher -EventName Deleted -Action $handler
+    $script:eventSubscriptions += Register-ObjectEvent -InputObject $script:watcher -EventName Renamed -Action $handler
+
+    $script:watcher.EnableRaisingEvents = $true
+}
+
+Register-EngineEvent -SourceIdentifier PowerShell.Exiting -Action {
+    Remove-RepoWatcher
 } | Out-Null
 
-Register-ObjectEvent -InputObject $watcher -EventName Created -Action {
-    Invoke-AutoCommit -Source $Event.SourceEventArgs -EventArgs $EventArgs
-} | Out-Null
+try {
+    Register-RepoWatcher
+    Write-Host "Watching $RepoPath for repo changes..."
 
-Register-ObjectEvent -InputObject $watcher -EventName Deleted -Action {
-    Invoke-AutoCommit -Source $Event.SourceEventArgs -EventArgs $EventArgs
-} | Out-Null
+    while ($true) {
+        if ($script:hasPendingChange -and -not $script:commitInProgress) {
+            $elapsed = [DateTime]::UtcNow - $script:lastRelevantEventTime
+            if ($elapsed.TotalSeconds -ge $DebounceSeconds) {
+                Invoke-AutoCommit
+            }
+        }
 
-Register-ObjectEvent -InputObject $watcher -EventName Renamed -Action {
-    Invoke-AutoCommit -Source $Event.SourceEventArgs -EventArgs $EventArgs
-} | Out-Null
-
-Write-Host "Watching $RepoPath for changes..."
-
-while ($true) {
-    Start-Sleep -Seconds 5
+        Start-Sleep -Seconds 1
+    }
+}
+finally {
+    Remove-RepoWatcher
 }
