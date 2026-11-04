@@ -186,6 +186,7 @@ Register-EngineEvent -SourceIdentifier PowerShell.Exiting -Action {
 
 try {
     Register-RepoWatcher
+    Write-AutoCommitLog "Watcher started for $RepoPath"
     Write-Host "Watching $RepoPath for repo changes..."
 
     while ($true) {
@@ -200,5 +201,6 @@ try {
     }
 }
 finally {
+    Write-AutoCommitLog "Watcher stopped for $RepoPath"
     Remove-RepoWatcher
 }
