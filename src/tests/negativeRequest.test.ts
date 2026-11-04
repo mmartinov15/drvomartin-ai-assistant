@@ -38,6 +38,33 @@ if (intentCorrect) {
       "PASS: AI does not recommend Memory"
     );
   }
+
+  
+const mentionedCollections = [
+  "Memory",
+  "Steel Line",
+  "Bentwood",
+].filter((collection) =>
+  result.reply.toLowerCase().includes(
+    collection.toLowerCase()
+  )
+);
+
+const inconsistentCollections =
+  mentionedCollections.filter(
+    (collection) => collection !== result.collection
+  );
+
+if (inconsistentCollections.length === 0) {
+  console.log("PASS: Collection and reply are consistent");
+} else {
+  console.error(
+    "FAIL: Reply mentions a different collection:",
+    inconsistentCollections
+  );
+  process.exitCode = 1;
+}
+
 }
 
 testNegativeRequest().catch((error) => {
