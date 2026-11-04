@@ -17,4 +17,6 @@ dist/
 .DS_Store
 Thumbs.db
 
-auto-commit-watch..ps1
+# Local auto-commit tooling
+auto-commit-watch.ps1
+auto-commit.log
