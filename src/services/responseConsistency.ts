@@ -1,13 +1,34 @@
-Testing: Ne želim prsten sa dlakom psa. Tražim običan drveni prsten.
-AI response time: 5232 ms
-AI response validated successfully
-AI result: {
-  intent: 'product_recommendation',
-  collection: 'Other',
-  confidence: 0.95,
-  reply: 'Za običan drveni prsten preporučujemo Bentwood.'
+
+import type { AIResponse } from "../schemas/aiResponse.js";
+
+export function checkResponseConsistency(
+  response: AIResponse
+): string[] {
+  const issues: string[] = [];
+
+  const collections = [
+    "Memory",
+    "Steel Line",
+    "Bentwood",
+  ] as const;
+
+  const reply = response.reply.toLowerCase();
+
+  for (const collection of collections) {
+    const mentioned = reply.includes(
+      collection.toLowerCase()
+    );
+
+    if (
+      mentioned &&
+      collection !== response.collection
+    ) {
+      issues.push(
+        `Reply mentions ${collection}, ` +
+        `but collection is ${response.collection}`
+      );
+    }
+  }
+
+  return issues;
 }
-PASS: Correct purchase intent
-PASS: AI does not recommend Memory
-FAIL: Reply mentions a different collection: [ 'Bentwood' ]
-PS D:\AI curs projekti\drvomartin-ai-assistant> 
