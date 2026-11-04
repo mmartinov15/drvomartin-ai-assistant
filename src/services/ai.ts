@@ -25,6 +25,8 @@ const requiredCollection =
   detectedCollection === "Memory" && !memoryRejected
     ? "Memory"
     : null;
+
+    
   try {
     const response = await fetch(
       "http://localhost:11434/api/generate",
