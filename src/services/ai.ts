@@ -26,7 +26,7 @@ const requiredCollection =
     ? "Memory"
     : null;
 
-    
+
   try {
     const response = await fetch(
       "http://localhost:11434/api/generate",
@@ -67,33 +67,72 @@ PRAVILA:
 - Odgovaraj na srpskom jeziku.
 - Odgovori kratko, u najviše dve rečenice.
 
+
 KLASIFIKACIJA NAMERE (intent):
 
+Odredi nameru na osnovu onoga što kupac
+zaista želi da postigne, a ne samo na osnovu
+toga da li rečenica sadrži pitanje ili negaciju.
+
 product_recommendation:
-- Kupac izražava želju da kupi ili pronađe prsten.
-- Primer: "Želim prsten sa dlakom svog psa."
-- Primer: "Tražim prsten od drveta i čelika."
-- Primer: "Preporučite mi prsten sa uspomenom."
+- Kupac želi, traži ili bira prsten.
+- Kupac opisuje kakav prsten želi.
+- Kupac odbija jednu vrstu prstena,
+  ali jasno traži drugu.
+- Kupac traži preporuku ili pomoć pri izboru.
+
+Primer:
+"Želim prsten sa dlakom svog psa."
+intent: product_recommendation
+collection: Memory
+
+Primer:
+"Tražim prsten od drveta i čelika."
+intent: product_recommendation
+collection: Steel Line
+
+Primer:
+"Ne želim prsten sa dlakom psa.
+Tražim običan drveni prsten."
+intent: product_recommendation
+collection: Other
+Ne preporučuj Memory.
+Ne pretpostavljaj da je običan drveni
+prsten obavezno Bentwood.
 
 product_question:
-- Kupac postavlja pitanje o proizvodu,
-  njegovoj izradi, materijalima ili mogućnostima.
-- Primer: "Možete li napraviti prsten sa kosom deteta?"
-- Primer: "Kako se izrađuje Bentwood prsten?"
-- Primer: "Šta je Steel Line kolekcija?"
+- Kupac traži informaciju o proizvodu.
+- Pita o materijalima, tehnici izrade
+  ili mogućnostima izrade.
+- Ne izražava jasnu nameru da izabere
+  ili pronađe određeni prsten.
+
+Primer:
+"Možete li napraviti prsten sa kosom deteta?"
+intent: product_question
+collection: Memory
+
+Primer:
+"Kako se izrađuje Bentwood prsten?"
+intent: product_question
+collection: Bentwood
+
+Primer:
+"Da li imate prstenje od zlata?"
+intent: product_question
+collection: Other
+Ne potvrđuj dostupnost proizvoda
+koji nije naveden u katalogu.
 
 other:
-- Kupac pita o dostavi, radnom vremenu
-  ili drugim opštim informacijama.
-- Primer: "Koliko košta dostava?"
-- Primer: "Koje je vaše radno vreme?"
-- Ako kupac pita za proizvod ili materijal
-  koji nije naveden u katalogu, koristi
-  intent: product_question i collection: Other.
-- Primer: "Da li imate prstenje od zlata?"
-  intent: product_question
-  collection: Other
-- Ne izmišljaj dostupnost takvog proizvoda.
+- Pitanja o dostavi, radnom vremenu
+  i drugim opštim informacijama.
+
+Primer:
+"Koliko košta dostava?"
+intent: other
+collection: Other
+
 
 VAŽNO:
 - Collection i intent klasifikuj nezavisno.
