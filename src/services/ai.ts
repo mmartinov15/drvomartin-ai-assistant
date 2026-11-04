@@ -18,8 +18,13 @@ export async function askAI(
   question: string
 ): Promise<AIResponse> {
   const startTime = Date.now();
-  const requiredCollection = detectCollection(question);
+const detectedCollection = detectCollection(question);
+const memoryRejected = rejectsMemory(question);
 
+const requiredCollection =
+  detectedCollection === "Memory" && !memoryRejected
+    ? "Memory"
+    : null;
   try {
     const response = await fetch(
       "http://localhost:11434/api/generate",
