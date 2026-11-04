@@ -1,37 +1,63 @@
 
+import { checkResponseConsistency } from "../services/responseConsistency.js";
 import type { AIResponse } from "../schemas/aiResponse.js";
 
-export function checkResponseConsistency(
-  response: AIResponse
-): string[] {
-  const issues: string[] = [];
+const tests: {
+  name: string;
+  response: AIResponse;
+  expectedIssues: number;
+}[] = [
+  {
+    name: "Memory recommendation",
+    response: {
+      intent: "product_recommendation",
+      collection: "Memory",
+      confidence: 0.9,
+      reply: "Preporucujemo Memory.",
+    },
+    expectedIssues: 0,
+  },
+  {
+    name: "Wrong Bentwood recommendation",
+    response: {
+      intent: "product_recommendation",
+      collection: "Other",
+      confidence: 0.9,
+      reply: "Preporucujemo Bentwood.",
+    },
+    expectedIssues: 1,
+  },
+  {
+    name: "Correct rejection of Memory",
+    response: {
+      intent: "product_recommendation",
+      collection: "Bentwood",
+      confidence: 0.9,
+      reply: "Ne preporucujemo Memory, vec Bentwood.",
+    },
+    expectedIssues: 0,
+  },
+];
 
-  const collections = [
-    "Memory",
-    "Steel Line",
-    "Bentwood",
-  ] as const;
+let passed = 0;
 
-  const reply = response.reply.toLowerCase();
+for (const test of tests) {
+  const issues = checkResponseConsistency(test.response);
+  const success = issues.length === test.expectedIssues;
 
-  for (const collection of collections) {
-    if (collection === response.collection) {
-      continue;
-    }
+  console.log(
+    `${success ? "PASS" : "FAIL"}: ${test.name}`
+  );
 
-    const name = collection.toLowerCase();
-
-    const explicitlyRecommended =
-      reply.includes(`preporučujemo ${name}`) ||
-      reply.includes(`predlažemo ${name}`);
-
-    if (explicitlyRecommended) {
-      issues.push(
-        `Reply recommends ${collection}, ` +
-        `but collection is ${response.collection}`
-      );
-    }
+  if (success) {
+    passed++;
+  } else {
+    console.log("Issues:", issues);
   }
+}
 
-  return issues;
+console.log(`Results: ${passed}/${tests.length}`);
+
+if (passed !== tests.length) {
+  process.exitCode = 1;
 }
