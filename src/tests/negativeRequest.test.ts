@@ -12,6 +12,8 @@ async function testNegativeRequest() {
 
   console.log("AI result:", result);
 
+  
+
   const wrongRecommendation =
     result.collection === "Memory" ||
     /preporučujemo memory/i.test(result.reply);
