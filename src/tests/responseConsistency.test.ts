@@ -37,6 +37,48 @@ const tests: {
     },
     expectedIssues: 0,
   },
+  
+{
+  name: "Negated recommendation with diacritics",
+  response: {
+    intent: "product_recommendation",
+    collection: "Bentwood",
+    confidence: 0.9,
+    reply: "Ne preporučujemo Memory, već Bentwood.",
+  },
+  expectedIssues: 0,
+},
+{
+  name: "Incorrect Steel Line recommendation",
+  response: {
+    intent: "product_recommendation",
+    collection: "Other",
+    confidence: 0.9,
+    reply: "Predlažemo Steel Line kolekciju.",
+  },
+  expectedIssues: 1,
+},
+{
+  name: "Negation in a longer sentence",
+  response: {
+    intent: "product_recommendation",
+    collection: "Bentwood",
+    confidence: 0.9,
+    reply: "Za ovaj zahtev ne preporučujemo Memory, već Bentwood.",
+  },
+  expectedIssues: 0,
+},
+{
+  name: "Recommendation using different wording",
+  response: {
+    intent: "product_recommendation",
+    collection: "Other",
+    confidence: 0.9,
+    reply: "Najbolji izbor za vas je Bentwood.",
+  },
+  expectedIssues: 1,
+},
+
 ];
 
 let passed = 0;
