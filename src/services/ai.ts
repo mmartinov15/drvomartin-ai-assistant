@@ -4,7 +4,12 @@ import {
   type AIResponse,
 } from "../schemas/aiResponse.js";
 
-import { detectCollection } from "./productRules.js";
+import {
+  detectCollection,
+  rejectsMemory,
+} from "./productRules.js";
+
+
 interface OllamaResponse {
   response: string;
 }
