@@ -17,7 +17,7 @@ const reply = response.reply
   .normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "");
 
-  
+
   for (const collection of collections) {
     if (collection === response.collection) {
       continue;
@@ -25,13 +25,13 @@ const reply = response.reply
 
     const name = collection.toLowerCase();
 
-    const explicitlyRecommended =
-      reply.includes(`preporu\u010dujemo ${name}`) ||
-      reply.includes(`predla\u017eemo ${name}`);
+   const explicitlyRecommended =
+  reply.includes(`preporucujemo ${name}`) ||
+  reply.includes(`predlazemo ${name}`);
 
-    const explicitlyRejected =
-      reply.includes(`ne preporu\u010dujemo ${name}`) ||
-      reply.includes(`ne predla\u017eemo ${name}`);
+const explicitlyRejected =
+  reply.includes(`ne preporucujemo ${name}`) ||
+  reply.includes(`ne predlazemo ${name}`);
 
     if (explicitlyRecommended && !explicitlyRejected) {
       issues.push(
