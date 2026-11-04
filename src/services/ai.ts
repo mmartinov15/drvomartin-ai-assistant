@@ -14,9 +14,6 @@ export async function askAI(
 ): Promise<AIResponse> {
   const startTime = Date.now();
   const requiredCollection = detectCollection(question);
-  const requiredIntent = requiredCollection
-  ? "product_recommendation"
-  : null;
 
   try {
     const response = await fetch(
@@ -26,7 +23,7 @@ export async function askAI(
         headers: {
           "Content-Type": "application/json",
         },
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(60000),
         body: JSON.stringify({
           model: "qwen3:1.7b",
 
@@ -57,8 +54,45 @@ PRAVILA:
   ili dostupnost.
 - Odgovaraj na srpskom jeziku.
 - Odgovori kratko, u najviše dve rečenice.
-- Kada postoji odgovarajuća kolekcija,
-  jasno je preporuči.
+
+KLASIFIKACIJA NAMERE (intent):
+
+product_recommendation:
+- Kupac izražava želju da kupi ili pronađe prsten.
+- Primer: "Želim prsten sa dlakom svog psa."
+- Primer: "Tražim prsten od drveta i čelika."
+- Primer: "Preporučite mi prsten sa uspomenom."
+
+product_question:
+- Kupac postavlja pitanje o proizvodu,
+  njegovoj izradi, materijalima ili mogućnostima.
+- Primer: "Možete li napraviti prsten sa kosom deteta?"
+- Primer: "Kako se izrađuje Bentwood prsten?"
+- Primer: "Šta je Steel Line kolekcija?"
+
+other:
+- Kupac pita o dostavi, radnom vremenu
+  ili drugim opštim informacijama.
+- Primer: "Koliko košta dostava?"
+- Primer: "Koje je vaše radno vreme?"
+- Ako kupac pita za proizvod ili materijal
+  koji nije naveden u katalogu, koristi
+  intent: product_question i collection: Other.
+- Primer: "Da li imate prstenje od zlata?"
+  intent: product_question
+  collection: Other
+- Ne izmišljaj dostupnost takvog proizvoda.
+
+VAŽNO:
+- Collection i intent klasifikuj nezavisno.
+- Pominjanje Memory kolekcije ne znači
+  automatski product_recommendation.
+- Reč "želim" uz opis prstena obično znači
+  product_recommendation.
+- Pitanje o mogućnosti izrade obično znači
+  product_question.
+- Ne izmišljaj informacije koje nisu navedene.
+
 
 POSLOVNO PRAVILO:
 - Ako je navedena obavezna kolekcija, moraš je preporučiti.
@@ -122,33 +156,34 @@ FORMAT ODGOVORA:
 
    
 
-if (requiredCollection) {
-  const wrongCollection =
-    validation.data.collection !== requiredCollection;
 
-  const wrongIntent =
-    validation.data.intent !== requiredIntent;
+if (requiredCollection === "Memory") {
+  const wrongCollection =
+    validation.data.collection !== "Memory";
+
+  const reply = validation.data.reply.toLowerCase();
 
   const wrongReply =
-    !validation.data.reply.toLowerCase().includes("memory") ||
-    validation.data.reply.toLowerCase().includes("steel line") ||
-    validation.data.reply.toLowerCase().includes("bentwood");
+    !reply.includes("memory") ||
+    reply.includes("steel line") ||
+    reply.includes("bentwood");
 
-  if (wrongCollection || wrongIntent || wrongReply) {
+  if (wrongCollection || wrongReply) {
     console.warn("Business rule mismatch", {
       wrongCollection,
-      wrongIntent,
       wrongReply,
     });
 
     return {
-      intent: "product_recommendation",
+      intent: validation.data.intent,
       collection: "Memory",
-      confidence: 1,
-      reply: "Preporučujemo Memory kolekciju za prsten sa ličnom uspomenom.",
+      confidence: validation.data.confidence,
+      reply:
+        "Memory kolekcija omogućava čuvanje ličnih uspomena u prstenu.",
     };
   }
 }
+
 
 
 

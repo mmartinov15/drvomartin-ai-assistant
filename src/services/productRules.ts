@@ -2,20 +2,20 @@
 export function detectCollection(
   question: string
 ): string | null {
-  const text = question.toLowerCase();
+  const normalized = question
+    .toLowerCase()
+    .normalize("NFC");
 
-  const memoryKeywords = [
-    "dlaka",
-    "dlakom",
-    "kosa",
-    "kosom",
-    "uspomena",
-    "pesak",
-    "perje",
+  const memoryPatterns = [
+    /\bdlak\w*/u,
+    /\bkos(?:a|e|i|u|om)\b/u,
+    /\bpes(?:ak|ka|ku|kom)\b/u,
+    /\bperj\w*/u,
+    /\buspomen\w*/u,
   ];
 
-  const isMemory = memoryKeywords.some(
-    (keyword) => text.includes(keyword)
+  const isMemory = memoryPatterns.some(
+    (pattern) => pattern.test(normalized)
   );
 
   if (isMemory) {
@@ -23,4 +23,21 @@ export function detectCollection(
   }
 
   return null;
+}
+
+
+export function rejectsMemory(question: string): boolean {
+  const normalized = question
+    .toLowerCase()
+    .normalize("NFC");
+
+  const rejectionPatterns = [
+    /\bne želim\b.*\b(dlak\w*|kos(?:a|e|i|u|om)|uspomen\w*)/u,
+    /\bne bih\b.*\b(dlak\w*|kos(?:a|e|i|u|om)|uspomen\w*)/u,
+    /\bbez\b\s+(dlak\w*|kos(?:a|e|i|u|om)|uspomen\w*)/u,
+  ];
+
+  return rejectionPatterns.some(
+    (pattern) => pattern.test(normalized)
+  );
 }
