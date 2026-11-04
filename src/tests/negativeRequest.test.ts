@@ -12,7 +12,17 @@ async function testNegativeRequest() {
 
   console.log("AI result:", result);
 
-  
+  const intentCorrect =
+  result.intent === "product_recommendation";
+
+if (intentCorrect) {
+  console.log("PASS: Correct purchase intent");
+} else {
+  console.error(
+    `FAIL: Expected product_recommendation, got ${result.intent}`
+  );
+  process.exitCode = 1;
+}
 
   const wrongRecommendation =
     result.collection === "Memory" ||
