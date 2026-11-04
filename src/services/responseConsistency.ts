@@ -12,8 +12,12 @@ export function checkResponseConsistency(
     "Bentwood",
   ] as const;
 
-  const reply = response.reply.toLowerCase();
+const reply = response.reply
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "");
 
+  
   for (const collection of collections) {
     if (collection === response.collection) {
       continue;
