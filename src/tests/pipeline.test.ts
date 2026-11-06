@@ -16,7 +16,13 @@ const testCases = [
     question: "Želim prsten od savijenog drveta.",
     expectedCollection: "Bentwood",
     expectedIntent: "product_recommendation"
-  }
+  },
+  {
+    question: "Ne želim prsten sa dlakom psa. Tražim običan drveni prsten.",
+    expectedCollection: "Other",
+    expectedIntent: "product_recommendation"
+  },
+  
 ];
 
 async function runTests() {
@@ -43,10 +49,20 @@ async function runTests() {
 
       const replyValid = result.reply.trim().length > 0;
 
+      
+    const rejectsMemory =
+    /ne želim.*dlakom/iu.test(testCase.question);
+
+    const respectsRejection =
+    !rejectsMemory ||
+    !/\bmemory\b/iu.test(result.reply);
+
+    
       const success =
-        collectionCorrect &&
-        intentCorrect &&
-        replyValid;
+  collectionCorrect &&
+  intentCorrect &&
+  replyValid &&
+  respectsRejection;
 
       console.log(success ? "PASS" : "FAIL");
 
