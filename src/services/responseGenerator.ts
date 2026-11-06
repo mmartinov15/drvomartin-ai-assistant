@@ -93,5 +93,29 @@ ${productContext}
     throw new Error("Ollama returned an empty reply");
   }
 
+  
+if (
+  classification.intent === "product_recommendation" &&
+  collection?.name === "Memory"
+) {
+  const mentionsMemory =
+    reply.toLowerCase().includes("memory");
+
+  const isQuestion = reply.endsWith("?");
+
+  if (!mentionsMemory || isQuestion) {
+    console.warn(
+      "Generated reply failed basic checks; using fallback."
+    );
+
+    return (
+      "Preporučujemo Memory kolekciju, koja omogućava " +
+      "izradu personalizovanih prstenova sa uspomenama. " +
+      "U prsten je moguće ugraditi dlaku ljubimca."
+    );
+  }
+}
+
+
   return reply;
 }
