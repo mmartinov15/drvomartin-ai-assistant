@@ -26,6 +26,18 @@ async function runTest() {
     throw new Error("FAIL: Empty response");
   }
 
+if (!reply.toLowerCase().includes("memory")) {
+  throw new Error(
+    "FAIL: Response does not mention Memory collection"
+  );
+}
+
+if (reply.trim().endsWith("?")) {
+  throw new Error(
+    "FAIL: Expected a recommendation, received a question"
+  );
+}
+
   console.log("\nPASS: Response generated successfully");
 }
 
