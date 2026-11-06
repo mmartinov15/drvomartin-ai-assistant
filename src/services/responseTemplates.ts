@@ -22,6 +22,16 @@ export function getTemplateResponse(
     return null;
   }
 
+if (classification.collection === "Other") {
+  return (
+    "Izrađujemo različite vrste drvenog prstenja. " +
+    "Da li želite prsten od punog drveta ili " +
+    "prsten izrađen tehnikom savijanja drveta?"
+  );
+}
+
+
+
   const collection = classification.collection;
 
   if (collection in recommendationTemplates) {
