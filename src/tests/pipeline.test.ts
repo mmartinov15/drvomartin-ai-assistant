@@ -1,0 +1,74 @@
+
+import { processCustomerQuestion } from "../services/pipeline.js";
+
+const testCases = [
+  {
+    question: "Želim prsten sa dlakom svog psa.",
+    expectedCollection: "Memory",
+    expectedIntent: "product_recommendation"
+  },
+  {
+    question: "Tražim prsten od čelika i drveta.",
+    expectedCollection: "Steel Line",
+    expectedIntent: "product_recommendation"
+  },
+  {
+    question: "Želim prsten od savijenog drveta.",
+    expectedCollection: "Bentwood",
+    expectedIntent: "product_recommendation"
+  }
+];
+
+async function runTests() {
+  let passed = 0;
+
+  for (const testCase of testCases) {
+    console.log("\nQuestion:", testCase.question);
+
+    try {
+      const result = await processCustomerQuestion(
+        testCase.question
+      );
+
+      console.log("Classification:", result.classification);
+      console.log("Reply:", result.reply);
+
+      const collectionCorrect =
+        result.classification.collection ===
+        testCase.expectedCollection;
+
+      const intentCorrect =
+        result.classification.intent ===
+        testCase.expectedIntent;
+
+      const replyValid = result.reply.trim().length > 0;
+
+      const success =
+        collectionCorrect &&
+        intentCorrect &&
+        replyValid;
+
+      console.log(success ? "PASS" : "FAIL");
+
+      if (!success) {
+        console.log("Expected collection:", testCase.expectedCollection);
+        console.log("Expected intent:", testCase.expectedIntent);
+      }
+
+      if (success) passed++;
+    } catch (error) {
+      console.error("FAIL:", error);
+    }
+  }
+
+  console.log(`\nResults: ${passed}/${testCases.length}`);
+
+  if (passed !== testCases.length) {
+    process.exitCode = 1;
+  }
+}
+
+runTests().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});
