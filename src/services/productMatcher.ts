@@ -33,7 +33,29 @@ const materialKeywords: Record<string, string[]> = {
   "ebony": ["ebony", "ebanovina"],
   "tirkiz": ["tirkiz", "tirkiza"],
   "dlaka ljubimca": ["dlaka", "dlakom", "dlaku"],
-  "prirodno drvo": ["drvo", "drveta", "drveni", "drvenog"]
+  "prirodno drvo": ["drvo", "drveta", "drveni", "drvenog"],
+
+"dečja kosa": [
+  "dečja kosa",
+  "dečjom kosom",
+  "dečje kose",
+  "decija kosa",
+  "decijom kosom",
+  "kosa deteta",
+  "kosom deteta"
+],
+"amarant": [
+  "amarant",
+  "amaranta",
+  "amarantom"
+],
+"tikovina": [
+  "tikovina",
+  "tikovine",
+  "tikovinom",
+  "tikovog"
+]
+
 };
 
 
