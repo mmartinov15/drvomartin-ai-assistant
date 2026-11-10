@@ -60,22 +60,33 @@ export async function processCustomerQuestion(
   );
 
   // Step 3: Generate the customer-facing response.
- 
-const productReply =
+ const isRealCatalogRecommendation =
   classification.intent === "product_recommendation" &&
-  options.catalog !== undefined
-    ? buildProductRecommendationResponse(matchedProducts)
+  options.catalog !== undefined;
+
+const productReply = isRealCatalogRecommendation
+  ? buildProductRecommendationResponse(matchedProducts)
+  : null;
+
+const noMatchReply =
+  isRealCatalogRecommendation &&
+  matchedProducts.length === 0
+    ? "Nisam pronašao proizvod koji odgovara vašem zahtevu " +
+      "među trenutno dostupnim proizvodima u katalogu. " +
+      "Možete li mi reći koji materijal ili vrstu prstena želite?"
     : null;
 
 const templateReply = getTemplateResponse(classification);
 
 const reply =
   productReply ??
+  noMatchReply ??
   templateReply ??
   await generateResponse(
     normalizedQuestion,
     classification
   );
+
 
   // Step 4: Return the structured result.
   return {

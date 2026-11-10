@@ -129,3 +129,28 @@ if (containsPetHair) {
 }
 
 console.log("PASS: Specific material exclusion");
+
+
+
+const noMatchResult = await processCustomerQuestion(
+  "Želim prsten sa dečjom kosom.",
+  { catalog: [] }
+);
+
+if (noMatchResult.matchedProducts.length !== 0) {
+  throw new Error(
+    "FAIL: Expected no matching products"
+  );
+}
+
+if (
+  !noMatchResult.reply.includes("Nisam pronašao proizvod") ||
+  noMatchResult.reply.includes("7.000 RSD") ||
+  noMatchResult.reply.includes("demo-")
+) {
+  throw new Error(
+    "FAIL: Invalid no-match response"
+  );
+}
+
+console.log("PASS: No-match response safety");
