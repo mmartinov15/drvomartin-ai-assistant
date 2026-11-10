@@ -6,6 +6,7 @@ import {
 
 import type { CollectionName } from "../data/productCatalog.js";
 
+
 export interface ProductMatch {
   product: CatalogProduct;
   score: number;
@@ -16,7 +17,9 @@ export interface ProductSearchOptions {
   collection?: CollectionName;
   excludedMaterials?: string[];
   minScore?: number;
+  catalog?: CatalogProduct[];
 }
+
 
 const materialKeywords: Record<string, string[]> = {
   "nerđajući čelik": [
@@ -101,6 +104,8 @@ export function findMatchingProducts(
 ): ProductMatch[] {
   const normalizedQuestion = normalizeText(question);
   const results: ProductMatch[] = [];
+  const catalog = options.catalog ?? productCatalog;
+
 
   for (const product of productCatalog) {
     // Filter by collection when explicitly provided.
