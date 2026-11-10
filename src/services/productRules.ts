@@ -1,10 +1,5 @@
-
-export function detectCollection(
-  question: string
-): string | null {
-  const normalized = question
-    .toLowerCase()
-    .normalize("NFC");
+export function detectCollection(question: string): string | null {
+  const normalized = question.toLowerCase().normalize("NFC");
 
   const memoryPatterns = [
     /\bdlak\w*/u,
@@ -14,9 +9,7 @@ export function detectCollection(
     /\buspomen\w*/u,
   ];
 
-  const isMemory = memoryPatterns.some(
-    (pattern) => pattern.test(normalized)
-  );
+  const isMemory = memoryPatterns.some((pattern) => pattern.test(normalized));
 
   if (isMemory) {
     return "Memory";
@@ -25,11 +18,8 @@ export function detectCollection(
   return null;
 }
 
-
 export function rejectsMemory(question: string): boolean {
-  const normalized = question
-    .toLowerCase()
-    .normalize("NFC");
+  const normalized = question.toLowerCase().normalize("NFC");
 
   const rejectionPatterns = [
     /\bne želim\b.*\b(dlak\w*|kos(?:a|e|i|u|om)|uspomen\w*)/u,
@@ -37,7 +27,5 @@ export function rejectsMemory(question: string): boolean {
     /\bbez\b\s+(dlak\w*|kos(?:a|e|i|u|om)|uspomen\w*)/u,
   ];
 
-  return rejectionPatterns.some(
-    (pattern) => pattern.test(normalized)
-  );
+  return rejectionPatterns.some((pattern) => pattern.test(normalized));
 }

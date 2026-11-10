@@ -1,45 +1,30 @@
+import { aiResponseSchema, type AIResponse } from "../schemas/aiResponse.js";
 
-import {
-  aiResponseSchema,
-  type AIResponse,
-} from "../schemas/aiResponse.js";
-
-import {
-  detectCollection,
-  rejectsMemory,
-} from "./productRules.js";
-
+import { detectCollection, rejectsMemory } from "./productRules.js";
 
 interface OllamaResponse {
   response: string;
 }
 
-export async function askAI(
-  question: string
-): Promise<AIResponse> {
+export async function askAI(question: string): Promise<AIResponse> {
   const startTime = Date.now();
-const detectedCollection = detectCollection(question);
-const memoryRejected = rejectsMemory(question);
+  const detectedCollection = detectCollection(question);
+  const memoryRejected = rejectsMemory(question);
 
-const requiredCollection =
-  detectedCollection === "Memory" && !memoryRejected
-    ? "Memory"
-    : null;
-
+  const requiredCollection =
+    detectedCollection === "Memory" && !memoryRejected ? "Memory" : null;
 
   try {
-    const response = await fetch(
-      "http://localhost:11434/api/generate",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        signal: AbortSignal.timeout(60000),
-        body: JSON.stringify({
-          model: "qwen3:1.7b",
+    const response = await fetch("http://localhost:11434/api/generate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.timeout(60000),
+      body: JSON.stringify({
+        model: "qwen3:1.7b",
 
-          system: `
+        system: `
 Ti si AI prodajni asistent brenda drvomARTin.
 
 INFORMACIJE O PROIZVODIMA:
@@ -162,22 +147,20 @@ FORMAT ODGOVORA:
 - Ne dodaj Markdown niti tekst izvan JSON-a.
           `,
 
-          prompt: requiredCollection
-            ? `Pitanje kupca: ${question} Obavezna kolekcija: ${requiredCollection}`:question,
-          stream: false,
-          think: false,
+        prompt: requiredCollection
+          ? `Pitanje kupca: ${question} Obavezna kolekcija: ${requiredCollection}`
+          : question,
+        stream: false,
+        think: false,
 
-          // Zahtevamo strukturisani JSON.
-          format: aiResponseSchema.toJSONSchema(),
-        }),
-      }
-    );
+        // Zahtevamo strukturisani JSON.
+        format: aiResponseSchema.toJSONSchema(),
+      }),
+    });
 
     // Proveravamo HTTP status.
     if (!response.ok) {
-      throw new Error(
-        `Ollama API error: ${response.status}`
-      );
+      throw new Error(`Ollama API error: ${response.status}`);
     }
 
     const data = (await response.json()) as OllamaResponse;
@@ -189,14 +172,9 @@ FORMAT ODGOVORA:
     const validation = aiResponseSchema.safeParse(parsedJson);
 
     if (!validation.success) {
-      console.error(
-        "AI validation failed:",
-        validation.error.issues
-      );
+      console.error("AI validation failed:", validation.error.issues);
 
-      throw new Error(
-        "AI returned invalid structured data"
-      );
+      throw new Error("AI returned invalid structured data");
     }
 
     // Merimo vreme izvršavanja.
@@ -205,58 +183,46 @@ FORMAT ODGOVORA:
     console.log(`AI response time: ${duration} ms`);
     console.log("AI response validated successfully");
 
-   
+    if (requiredCollection === "Memory") {
+      const wrongCollection = validation.data.collection !== "Memory";
 
+      const reply = validation.data.reply.toLowerCase();
 
-if (requiredCollection === "Memory") {
-  const wrongCollection =
-    validation.data.collection !== "Memory";
+      const wrongReply =
+        !reply.includes("memory") ||
+        reply.includes("steel line") ||
+        reply.includes("bentwood");
 
-  const reply = validation.data.reply.toLowerCase();
+      if (wrongCollection || wrongReply) {
+        console.warn("Business rule mismatch", {
+          wrongCollection,
+          wrongReply,
+        });
 
-  const wrongReply =
-    !reply.includes("memory") ||
-    reply.includes("steel line") ||
-    reply.includes("bentwood");
-
-  if (wrongCollection || wrongReply) {
-    console.warn("Business rule mismatch", {
-      wrongCollection,
-      wrongReply,
-    });
-
-    return {
-      intent: validation.data.intent,
-      collection: "Memory",
-      confidence: validation.data.confidence,
-      reply:
-        "Memory kolekcija omogućava čuvanje ličnih uspomena u prstenu.",
-    };
-  }
-}
-
-
-
+        return {
+          intent: validation.data.intent,
+          collection: "Memory",
+          confidence: validation.data.confidence,
+          reply:
+            "Memory kolekcija omogućava čuvanje ličnih uspomena u prstenu.",
+        };
+      }
+    }
 
     // Vraćamo validirani objekat.
     return validation.data;
-
   } catch (error: unknown) {
-    if(error instanceof SyntaxError) {
-      console.error("INVALID_JSON:",error.message);
-    }else if (
-      error instanceof Error && (
-        error.name === "TimeoutError" || 
-        error.name === "AbortError"
-      )) {
-        console.error("AI_TIMEOUT:",error.message);
-    }else if(
-      error instanceof TypeError &&
-      error.message.includes("fetch")
+    if (error instanceof SyntaxError) {
+      console.error("INVALID_JSON:", error.message);
+    } else if (
+      error instanceof Error &&
+      (error.name === "TimeoutError" || error.name === "AbortError")
     ) {
-      console.error("AI_FETCH_ERROR:",error.message);
-    }else{
-      console.error("AI_ERROR:",error);
+      console.error("AI_TIMEOUT:", error.message);
+    } else if (error instanceof TypeError && error.message.includes("fetch")) {
+      console.error("AI_FETCH_ERROR:", error.message);
+    } else {
+      console.error("AI_ERROR:", error);
     }
     throw error;
   }

@@ -1,6 +1,3 @@
-
-
-
 function normalizeText(value: string): string {
   return value
     .toLowerCase()
@@ -9,29 +6,27 @@ function normalizeText(value: string): string {
     .replace(/đ/g, "dj");
 }
 
-export function extractMaterialsFromName(
-  productName: string
-): string[] {
+export function extractMaterialsFromName(productName: string): string[] {
   const name = normalizeText(productName);
   const materials: string[] = [];
 
   const rules = [
     {
       material: "dlaka ljubimca",
-      pattern: /\bdlak\w*\s+ljubimca\b/u
+      pattern: /\bdlak\w*\s+ljubimca\b/u,
     },
     {
       material: "dečja kosa",
-      pattern: /\bdecj\w*\s+kos\w*\b/u
+      pattern: /\bdecj\w*\s+kos\w*\b/u,
     },
     {
       material: "amarant",
-      pattern: /\bamarant\w*\b/u
+      pattern: /\bamarant\w*\b/u,
     },
     {
       material: "tikovina",
-      pattern: /\btikovin\w*\b/u
-    }
+      pattern: /\btikovin\w*\b/u,
+    },
   ];
 
   for (const rule of rules) {

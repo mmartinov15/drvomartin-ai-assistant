@@ -1,4 +1,3 @@
-
 # AI Evaluation Baseline
 
 Project: drvomARTin AI Shopping Assistant

@@ -1,10 +1,9 @@
-
 import { getCollection } from "../data/products.js";
 import type { Classification } from "../schemas/classification.js";
 
 export async function generateResponse(
   question: string,
-  classification: Classification
+  classification: Classification,
 ): Promise<string> {
   const collection = getCollection(classification.collection);
 
@@ -52,28 +51,23 @@ PODACI O PROIZVODU:
 ${productContext}
 `;
 
-  const response = await fetch(
-    "http://localhost:11434/api/generate",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "qwen3:1.7b",
-        system: systemPrompt,
-        prompt: question,
-        stream: false,
-        think: false
-      }),
-      signal: AbortSignal.timeout(60000)
-    }
-  );
+  const response = await fetch("http://localhost:11434/api/generate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "qwen3:1.7b",
+      system: systemPrompt,
+      prompt: question,
+      stream: false,
+      think: false,
+    }),
+    signal: AbortSignal.timeout(60000),
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Ollama request failed: ${response.status}`
-    );
+    throw new Error(`Ollama request failed: ${response.status}`);
   }
 
   const data: unknown = await response.json();
@@ -93,29 +87,24 @@ ${productContext}
     throw new Error("Ollama returned an empty reply");
   }
 
-  
-if (
-  classification.intent === "product_recommendation" &&
-  collection?.name === "Memory"
-) {
-  const mentionsMemory =
-    reply.toLowerCase().includes("memory");
+  if (
+    classification.intent === "product_recommendation" &&
+    collection?.name === "Memory"
+  ) {
+    const mentionsMemory = reply.toLowerCase().includes("memory");
 
-  const isQuestion = reply.endsWith("?");
+    const isQuestion = reply.endsWith("?");
 
-  if (!mentionsMemory || isQuestion) {
-    console.warn(
-      "Generated reply failed basic checks; using fallback."
-    );
+    if (!mentionsMemory || isQuestion) {
+      console.warn("Generated reply failed basic checks; using fallback.");
 
-    return (
-      "Preporučujemo Memory kolekciju, koja omogućava " +
-      "izradu personalizovanih prstenova sa uspomenama. " +
-      "U prsten je moguće ugraditi dlaku ljubimca."
-    );
+      return (
+        "Preporučujemo Memory kolekciju, koja omogućava " +
+        "izradu personalizovanih prstenova sa uspomenama. " +
+        "U prsten je moguće ugraditi dlaku ljubimca."
+      );
+    }
   }
-}
-
 
   return reply;
 }

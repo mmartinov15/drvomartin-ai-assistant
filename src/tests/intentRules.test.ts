@@ -1,4 +1,3 @@
-
 import { detectPurchaseIntent } from "../services/intentRules.js";
 
 const tests = [
@@ -20,8 +19,7 @@ const tests = [
   },
   {
     question:
-      "Ne želim prsten sa dlakom psa. " +
-      "Tražim običan drveni prsten.",
+      "Ne želim prsten sa dlakom psa. " + "Tražim običan drveni prsten.",
     expected: "product_recommendation",
   },
   {
@@ -30,16 +28,13 @@ const tests = [
   },
 ];
 
-
 let passed = 0;
 
 for (const testCase of tests) {
   const actual = detectPurchaseIntent(testCase.question);
   const success = actual === testCase.expected;
 
-  console.log(
-    `${success ? "PASS" : "FAIL"}: ${testCase.question}`
-  );
+  console.log(`${success ? "PASS" : "FAIL"}: ${testCase.question}`);
 
   if (!success) {
     console.log("Expected:", testCase.expected);

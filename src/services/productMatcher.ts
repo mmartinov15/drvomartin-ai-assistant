@@ -1,11 +1,6 @@
-
-import {
-  productCatalog,
-  type CatalogProduct
-} from "../data/productCatalog.js";
+import { productCatalog, type CatalogProduct } from "../data/productCatalog.js";
 
 import type { CollectionName } from "../data/productCatalog.js";
-
 
 export interface ProductMatch {
   product: CatalogProduct;
@@ -20,47 +15,35 @@ export interface ProductSearchOptions {
   catalog?: CatalogProduct[];
 }
 
-
 const materialKeywords: Record<string, string[]> = {
   "nerđajući čelik": [
-  "čelik",
-  "čelika",
-  "čeliku",
-  "čelikom",
-  "čelični",
-  "čeličnog",
-  "nerđajući čelik"
-],
-  "maslina": ["maslina", "masline", "maslinovo", "maslinovog"],
-  "ametist": ["ametist", "ametista"],
-  "ebony": ["ebony", "ebanovina"],
-  "tirkiz": ["tirkiz", "tirkiza"],
+    "čelik",
+    "čelika",
+    "čeliku",
+    "čelikom",
+    "čelični",
+    "čeličnog",
+    "nerđajući čelik",
+  ],
+  maslina: ["maslina", "masline", "maslinovo", "maslinovog"],
+  ametist: ["ametist", "ametista"],
+  ebony: ["ebony", "ebanovina"],
+  tirkiz: ["tirkiz", "tirkiza"],
   "dlaka ljubimca": ["dlaka", "dlakom", "dlaku"],
   "prirodno drvo": ["drvo", "drveta", "drveni", "drvenog"],
 
-"dečja kosa": [
-  "dečja kosa",
-  "dečjom kosom",
-  "dečje kose",
-  "decija kosa",
-  "decijom kosom",
-  "kosa deteta",
-  "kosom deteta"
-],
-"amarant": [
-  "amarant",
-  "amaranta",
-  "amarantom"
-],
-"tikovina": [
-  "tikovina",
-  "tikovine",
-  "tikovinom",
-  "tikovog"
-]
-
+  "dečja kosa": [
+    "dečja kosa",
+    "dečjom kosom",
+    "dečje kose",
+    "decija kosa",
+    "decijom kosom",
+    "kosa deteta",
+    "kosom deteta",
+  ],
+  amarant: ["amarant", "amaranta", "amarantom"],
+  tikovina: ["tikovina", "tikovine", "tikovinom", "tikovog"],
 };
-
 
 function normalizeText(value: string): string {
   return value
@@ -71,48 +54,30 @@ function normalizeText(value: string): string {
     .normalize("NFC");
 }
 
-
-
-
-function matchesKeyword(
-  question: string,
-  keyword: string
-): boolean {
+function matchesKeyword(question: string, keyword: string): boolean {
   const variants = materialKeywords[keyword] ?? [keyword];
 
   return variants.some((variant) => {
     const normalizedVariant = normalizeText(variant);
 
-    const escaped = normalizedVariant.replace(
-      /[.*+?^${}()|[\]\\]/g,
-      "\\$&"
-    );
+    const escaped = normalizedVariant.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-    const pattern =
-      `(?:^|[^\\p{L}])${escaped}(?!\\p{L})`;
+    const pattern = `(?:^|[^\\p{L}])${escaped}(?!\\p{L})`;
 
     return new RegExp(pattern, "u").test(question);
   });
 }
 
-
-
-function getProductTypeScore(
-  question: string,
-  productName: string
-): number {
+function getProductTypeScore(question: string, productName: string): number {
   const normalizedQuestion = normalizeText(question);
   const normalizedName = normalizeText(productName);
 
-  const wantsWeddingBands =
-    /\bburm[a-z]*\b/u.test(normalizedQuestion);
+  const wantsWeddingBands = /\bburm[a-z]*\b/u.test(normalizedQuestion);
 
   const wantsSingleRing =
-    /\bprsten[a-z]*\b/u.test(normalizedQuestion) &&
-    !wantsWeddingBands;
+    /\bprsten[a-z]*\b/u.test(normalizedQuestion) && !wantsWeddingBands;
 
-  const isWeddingBands =
-    /\bburm[a-z]*\b/u.test(normalizedName);
+  const isWeddingBands = /\bburm[a-z]*\b/u.test(normalizedName);
 
   if (wantsWeddingBands) {
     return isWeddingBands ? 2 : -2;
@@ -125,25 +90,18 @@ function getProductTypeScore(
   return 0;
 }
 
-
-
-
 export function findMatchingProducts(
   question: string,
-  options: ProductSearchOptions = {}
+  options: ProductSearchOptions = {},
 ): ProductMatch[] {
   const normalizedQuestion = normalizeText(question);
   const results: ProductMatch[] = [];
 
   const catalog = options.catalog ?? productCatalog;
 
-
   for (const product of catalog) {
     // Filter by collection when explicitly provided.
-    if (
-      options.collection &&
-      product.collection !== options.collection
-    ) {
+    if (options.collection && product.collection !== options.collection) {
       continue;
     }
 
@@ -151,42 +109,32 @@ export function findMatchingProducts(
     const hasExcludedMaterial =
       options.excludedMaterials?.some((excluded) =>
         product.materials.some(
-          (material) =>
-            normalizeText(material) === normalizeText(excluded)
-        )
+          (material) => normalizeText(material) === normalizeText(excluded),
+        ),
       ) ?? false;
 
     if (hasExcludedMaterial) {
       continue;
     }
 
-    const matchedTerms = product.materials.filter(
-      (material) =>
-        matchesKeyword(normalizedQuestion, material)
+    const matchedTerms = product.materials.filter((material) =>
+      matchesKeyword(normalizedQuestion, material),
     );
 
-const materialScore = matchedTerms.length;
+    const materialScore = matchedTerms.length;
 
-if (materialScore < (options.minScore ?? 1)) {
-  continue;
-}
+    if (materialScore < (options.minScore ?? 1)) {
+      continue;
+    }
 
-const score =
-  materialScore +
-  getProductTypeScore(question, product.name);
-
-
-   
+    const score = materialScore + getProductTypeScore(question, product.name);
 
     results.push({
       product,
       score,
-      matchedTerms
+      matchedTerms,
     });
   }
 
   return results.sort((a, b) => b.score - a.score);
 }
-
-
-

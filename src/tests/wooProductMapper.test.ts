@@ -1,4 +1,3 @@
-
 import { fetchWooProducts } from "../services/woocommerceClient.js";
 import { mapWooProduct } from "../services/wooProductMapper.js";
 
@@ -15,8 +14,8 @@ console.table(
     collection: product.collection,
     materials: product.materials.join(", "),
     price: product.price,
-    url: product.productUrl
-  }))
+    url: product.productUrl,
+  })),
 );
 
 if (mappedProducts.length === 0) {
@@ -25,13 +24,10 @@ if (mappedProducts.length === 0) {
 
 console.log("PASS: WooCommerce product mapping");
 
-
 console.log("\nWooCommerce attributes:");
 
 for (const product of wooProducts) {
   console.log(`\n${product.name}`);
 
-  console.log(
-    JSON.stringify(product.attributes, null, 2)
-  );
+  console.log(JSON.stringify(product.attributes, null, 2));
 }

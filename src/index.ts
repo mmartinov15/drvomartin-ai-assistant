@@ -28,7 +28,6 @@ async function main() {
     console.log("Namena:", answer.intent);
     console.log("Pouzdanost (procena modela):", answer.confidence);
     console.log("Odgovor AI:", answer.reply);
-
   } catch (error) {
     console.error("Test nije uspeo :", error);
     process.exit(1);

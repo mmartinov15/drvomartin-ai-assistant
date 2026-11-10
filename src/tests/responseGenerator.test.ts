@@ -1,4 +1,3 @@
-
 import { generateResponse } from "../services/responseGenerator.js";
 import type { Classification } from "../schemas/classification.js";
 
@@ -7,17 +6,14 @@ const question = "Želim prsten sa dlakom svog psa.";
 const classification: Classification = {
   intent: "product_recommendation",
   collection: "Memory",
-  confidence: 0.95
+  confidence: 0.95,
 };
 
 async function runTest() {
   console.log("Question:", question);
   console.log("Classification:", classification);
 
-  const reply = await generateResponse(
-    question,
-    classification
-  );
+  const reply = await generateResponse(question, classification);
 
   console.log("\nGenerated reply:");
   console.log(reply);
@@ -26,17 +22,13 @@ async function runTest() {
     throw new Error("FAIL: Empty response");
   }
 
-if (!reply.toLowerCase().includes("memory")) {
-  throw new Error(
-    "FAIL: Response does not mention Memory collection"
-  );
-}
+  if (!reply.toLowerCase().includes("memory")) {
+    throw new Error("FAIL: Response does not mention Memory collection");
+  }
 
-if (reply.trim().endsWith("?")) {
-  throw new Error(
-    "FAIL: Expected a recommendation, received a question"
-  );
-}
+  if (reply.trim().endsWith("?")) {
+    throw new Error("FAIL: Expected a recommendation, received a question");
+  }
 
   console.log("\nPASS: Response generated successfully");
 }

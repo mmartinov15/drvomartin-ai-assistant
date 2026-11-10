@@ -1,4 +1,3 @@
-
 import { fetchWooProducts } from "../services/woocommerceClient.js";
 import { mapWooProduct } from "../services/wooProductMapper.js";
 import { findMatchingProducts } from "../services/productMatcher.js";
@@ -12,14 +11,9 @@ const catalog = wooProducts
 
 console.log(`Loaded ${catalog.length} WooCommerce products`);
 
-
-const targetProduct = catalog.find(
-  (product) => product.id === "30269"
-);
+const targetProduct = catalog.find((product) => product.id === "30269");
 
 console.log("\nTarget product:", targetProduct ?? "NOT FOUND");
-
-
 
 if (catalog.length === 0) {
   throw new Error("FAIL: WooCommerce catalog is empty");
@@ -28,27 +22,24 @@ if (catalog.length === 0) {
 const cases = [
   {
     question: "Želim prsten sa dečjom kosom",
-    expectedId: "30269"
+    expectedId: "30269",
   },
   {
     question: "Tražim prsten sa dlakom ljubimca",
-    expectedId: "30280"
+    expectedId: "30280",
   },
   {
     question: "Želim prsten od amaranta i tikovine",
-    expectedId: "30263"
+    expectedId: "30263",
   },
   {
-  question: "Želim burme sa dlakom ljubimca",
-  expectedId: "30275"
-},
+    question: "Želim burme sa dlakom ljubimca",
+    expectedId: "30275",
+  },
 ];
 
 for (const testCase of cases) {
-  const matches = findMatchingProducts(
-    testCase.question,
-    { catalog }
-  );
+  const matches = findMatchingProducts(testCase.question, { catalog });
 
   console.log(`\nQuestion: ${testCase.question}`);
 
@@ -57,32 +48,27 @@ for (const testCase of cases) {
       id: match.product.id,
       product: match.product.name,
       score: match.score,
-      matchedTerms: match.matchedTerms.join(", ")
-    }))
+      matchedTerms: match.matchedTerms.join(", "),
+    })),
   );
 
-  
-const firstMatch = matches[0];
+  const firstMatch = matches[0];
 
-if (firstMatch?.product.id !== testCase.expectedId) {
-  throw new Error(
-    `FAIL: Expected first product ${testCase.expectedId}, ` +
-    `received ${firstMatch?.product.id ?? "none"}`
+  if (firstMatch?.product.id !== testCase.expectedId) {
+    throw new Error(
+      `FAIL: Expected first product ${testCase.expectedId}, ` +
+        `received ${firstMatch?.product.id ?? "none"}`,
+    );
+  }
+
+  console.log(`PASS: Correct first product ${testCase.expectedId}`);
+
+  const found = matches.some(
+    (match) => match.product.id === testCase.expectedId,
   );
-}
-
-console.log(
-  `PASS: Correct first product ${testCase.expectedId}`
-);
-
-const found = matches.some(
-  (match) => match.product.id === testCase.expectedId
-);
 
   if (!found) {
-    throw new Error(
-      `FAIL: Expected product ${testCase.expectedId} not found`
-    );
+    throw new Error(`FAIL: Expected product ${testCase.expectedId} not found`);
   }
 
   console.log(`PASS: Product ${testCase.expectedId} found`);

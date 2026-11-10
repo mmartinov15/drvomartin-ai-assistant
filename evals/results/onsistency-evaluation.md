@@ -1,4 +1,3 @@
-
 # Response Consistency Evaluation
 
 ## Results
@@ -27,6 +26,7 @@ Actual: 0 issues
 Regex-based validation has limited semantic coverage.
 
 Future architecture:
+
 1. Classify customer intent and collection.
 2. Validate business rules.
 3. Generate the customer-facing reply using the

@@ -1,16 +1,11 @@
-
 import type { WooProduct } from "./woocommerceClient.js";
 import type { CatalogProduct } from "../data/productCatalog.js";
 import { mapWooCollection } from "./wooCollectionMapping.js";
-import {
-  extractMaterialsFromName
-} from "./materialExtractor.js";
+import { extractMaterialsFromName } from "./materialExtractor.js";
 
-export function mapWooProduct(
-  product: WooProduct
-): CatalogProduct | null {
+export function mapWooProduct(product: WooProduct): CatalogProduct | null {
   const collection = mapWooCollection(
-    product.categories.map((category) => category.name)
+    product.categories.map((category) => category.name),
   );
 
   // Unknown collections are not recommended yet.
@@ -18,36 +13,19 @@ export function mapWooProduct(
     return null;
   }
 
-  const price =
-    product.price.trim() === ""
-      ? null
-      : Number(product.price);
+  const price = product.price.trim() === "" ? null : Number(product.price);
 
-  if (
-    price !== null &&
-    (!Number.isFinite(price) || price < 0)
-  ) {
+  if (price !== null && (!Number.isFinite(price) || price < 0)) {
     return null;
   }
 
- 
-const attributeMaterials = product.attributes
-  .filter((attribute) =>
-    /materijal|material/i.test(attribute.name)
-  )
-  .flatMap((attribute) => attribute.options);
+  const attributeMaterials = product.attributes
+    .filter((attribute) => /materijal|material/i.test(attribute.name))
+    .flatMap((attribute) => attribute.options);
 
-const nameMaterials = extractMaterialsFromName(
-  product.name
-);
+  const nameMaterials = extractMaterialsFromName(product.name);
 
-const materials = [
-  ...new Set([
-    ...attributeMaterials,
-    ...nameMaterials
-  ])
-];
-
+  const materials = [...new Set([...attributeMaterials, ...nameMaterials])];
 
   return {
     id: String(product.id),
@@ -57,6 +35,6 @@ const materials = [
     features: [],
     price,
     currency: "RSD",
-    productUrl: product.permalink || null
+    productUrl: product.permalink || null,
   };
 }

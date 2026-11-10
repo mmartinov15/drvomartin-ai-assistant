@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 
 export interface WooProduct {
@@ -25,24 +24,17 @@ export interface WooProduct {
 
 export async function fetchWooProducts(
   page = 1,
-  perPage = 20
+  perPage = 20,
 ): Promise<WooProduct[]> {
   const storeUrl = process.env.WOOCOMMERCE_URL;
-  const consumerKey =
-    process.env.WOOCOMMERCE_CONSUMER_KEY;
-  const consumerSecret =
-    process.env.WOOCOMMERCE_CONSUMER_SECRET;
+  const consumerKey = process.env.WOOCOMMERCE_CONSUMER_KEY;
+  const consumerSecret = process.env.WOOCOMMERCE_CONSUMER_SECRET;
 
   if (!storeUrl || !consumerKey || !consumerSecret) {
-    throw new Error(
-      "Missing WooCommerce environment configuration"
-    );
+    throw new Error("Missing WooCommerce environment configuration");
   }
 
-  const url = new URL(
-    "/wp-json/wc/v3/products",
-    storeUrl
-  );
+  const url = new URL("/wp-json/wc/v3/products", storeUrl);
 
   if (url.protocol !== "https:") {
     throw new Error("WooCommerce requires HTTPS");
@@ -52,31 +44,27 @@ export async function fetchWooProducts(
   url.searchParams.set("per_page", String(perPage));
   url.searchParams.set("status", "publish");
 
-  const credentials = Buffer.from(
-    `${consumerKey}:${consumerSecret}`
-  ).toString("base64");
+  const credentials = Buffer.from(`${consumerKey}:${consumerSecret}`).toString(
+    "base64",
+  );
 
   const response = await fetch(url, {
     method: "GET",
     headers: {
       Authorization: `Basic ${credentials}`,
-      Accept: "application/json"
+      Accept: "application/json",
     },
-    signal: AbortSignal.timeout(15000)
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!response.ok) {
-    throw new Error(
-      `WooCommerce API request failed: HTTP ${response.status}`
-    );
+    throw new Error(`WooCommerce API request failed: HTTP ${response.status}`);
   }
 
   const products: unknown = await response.json();
 
   if (!Array.isArray(products)) {
-    throw new Error(
-      "Unexpected WooCommerce API response"
-    );
+    throw new Error("Unexpected WooCommerce API response");
   }
 
   return products as WooProduct[];

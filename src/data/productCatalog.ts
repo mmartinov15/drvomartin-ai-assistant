@@ -1,9 +1,5 @@
-
 export type CollectionName =
-  | "Memory"
-  | "Steel Line"
-  | "Bentwood"
-  | "Solid Wood";
+  "Memory" | "Steel Line" | "Bentwood" | "Solid Wood";
 
 export interface CatalogProduct {
   id: string;
@@ -25,7 +21,7 @@ export const productCatalog: CatalogProduct[] = [
     features: ["personalizacija", "čuvanje uspomena"],
     price: null,
     currency: "RSD",
-    productUrl: null
+    productUrl: null,
   },
   {
     id: "demo-steel-001",
@@ -35,7 +31,7 @@ export const productCatalog: CatalogProduct[] = [
     features: ["drvo", "kristal", "metalna osnova"],
     price: null,
     currency: "RSD",
-    productUrl: null
+    productUrl: null,
   },
   {
     id: "demo-steel-002",
@@ -45,7 +41,7 @@ export const productCatalog: CatalogProduct[] = [
     features: ["drvo", "kristal", "metalna osnova"],
     price: null,
     currency: "RSD",
-    productUrl: null
+    productUrl: null,
   },
   {
     id: "demo-bentwood-001",
@@ -55,6 +51,6 @@ export const productCatalog: CatalogProduct[] = [
     features: ["savijeno drvo", "ručna izrada"],
     price: null,
     currency: "RSD",
-    productUrl: null
-  }
+    productUrl: null,
+  },
 ];

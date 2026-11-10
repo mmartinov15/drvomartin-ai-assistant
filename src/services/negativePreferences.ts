@@ -1,11 +1,10 @@
-
 export interface NegativePreferences {
   excludedCollections: string[];
   excludedMaterials: string[];
 }
 
 export function extractNegativePreferences(
-  question: string
+  question: string,
 ): NegativePreferences {
   const normalized = question
     .toLowerCase()
@@ -15,15 +14,11 @@ export function extractNegativePreferences(
 
   const result: NegativePreferences = {
     excludedCollections: [],
-    excludedMaterials: []
+    excludedMaterials: [],
   };
 
   // Detect explicit collection rejection.
-  if (
-    /\b(?:ne zelim|ne bih|necu|bez)\s+memory\b/u.test(
-      normalized
-    )
-  ) {
+  if (/\b(?:ne zelim|ne bih|necu|bez)\s+memory\b/u.test(normalized)) {
     result.excludedCollections.push("Memory");
   }
 
@@ -31,20 +26,21 @@ export function extractNegativePreferences(
   const materialRules = [
     {
       material: "dlaka ljubimca",
-      pattern: /\b(?:bez|ne zelim|ne bih|necu)\s+(?:\w+\s+){0,3}dlak\w*/u
+      pattern: /\b(?:bez|ne zelim|ne bih|necu)\s+(?:\w+\s+){0,3}dlak\w*/u,
     },
     {
       material: "nerđajući čelik",
-      pattern: /\b(?:bez|ne zelim|ne bih|necu)\s+(?:\w+\s+){0,3}celik\w*/u
+      pattern: /\b(?:bez|ne zelim|ne bih|necu)\s+(?:\w+\s+){0,3}celik\w*/u,
     },
     {
       material: "ametist",
-      pattern: /\b(?:bez|ne zelim|ne bih|necu)\s+(?:\w+\s+){0,3}ametist\w*/u
+      pattern: /\b(?:bez|ne zelim|ne bih|necu)\s+(?:\w+\s+){0,3}ametist\w*/u,
     },
     {
       material: "maslina",
-      pattern: /\b(?:bez|ne zelim|ne bih|necu|ali ne)\s+(?:\w+\s+){0,3}maslin\w*/u
-    }
+      pattern:
+        /\b(?:bez|ne zelim|ne bih|necu|ali ne)\s+(?:\w+\s+){0,3}maslin\w*/u,
+    },
   ];
 
   for (const rule of materialRules) {

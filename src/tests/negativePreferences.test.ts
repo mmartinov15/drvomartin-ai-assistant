@@ -1,47 +1,40 @@
-
-
-import {
-  extractNegativePreferences
-} from "../services/negativePreferences.js";
-
+import { extractNegativePreferences } from "../services/negativePreferences.js";
 
 const testCases = [
   {
     question: "Ne želim Memory prsten.",
     expectedCollections: ["Memory"],
-    expectedMaterials: []
+    expectedMaterials: [],
   },
   {
     question: "Želim Memory prsten sa kosom, ali bez dlake ljubimca.",
     expectedCollections: [],
-    expectedMaterials: ["dlaka ljubimca"]
+    expectedMaterials: ["dlaka ljubimca"],
   },
   {
     question: "Tražim prsten bez čelika.",
     expectedCollections: [],
-    expectedMaterials: ["nerđajući čelik"]
+    expectedMaterials: ["nerđajući čelik"],
   },
   {
     question: "Ne želim ametist.",
     expectedCollections: [],
-    expectedMaterials: ["ametist"]
+    expectedMaterials: ["ametist"],
   },
   {
     question: "Hoću drvo, ali ne maslinu.",
     expectedCollections: [],
-    expectedMaterials: ["maslina"]
+    expectedMaterials: ["maslina"],
   },
   {
     question: "Želim prsten od čelika i masline.",
     expectedCollections: [],
-    expectedMaterials: []
-  }
+    expectedMaterials: [],
+  },
 ];
 
 for (const testCase of testCases) {
-  const result = extractNegativePreferences(
-    testCase.question
-  );
+  const result = extractNegativePreferences(testCase.question);
 
   const collectionsMatch =
     JSON.stringify(result.excludedCollections) ===
