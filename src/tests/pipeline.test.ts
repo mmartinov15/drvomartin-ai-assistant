@@ -1,28 +1,26 @@
-
 import { processCustomerQuestion } from "../services/pipeline.js";
 
 const testCases = [
   {
     question: "Želim prsten sa dlakom svog psa.",
     expectedCollection: "Memory",
-    expectedIntent: "product_recommendation"
+    expectedIntent: "product_recommendation",
   },
   {
     question: "Tražim prsten od čelika i drveta.",
     expectedCollection: "Steel Line",
-    expectedIntent: "product_recommendation"
+    expectedIntent: "product_recommendation",
   },
   {
     question: "Želim prsten od savijenog drveta.",
     expectedCollection: "Bentwood",
-    expectedIntent: "product_recommendation"
+    expectedIntent: "product_recommendation",
   },
   {
     question: "Ne želim prsten sa dlakom psa. Tražim običan drveni prsten.",
     expectedCollection: "Other",
-    expectedIntent: "product_recommendation"
+    expectedIntent: "product_recommendation",
   },
-  
 ];
 
 async function runTests() {
@@ -32,37 +30,26 @@ async function runTests() {
     console.log("\nQuestion:", testCase.question);
 
     try {
-      const result = await processCustomerQuestion(
-        testCase.question
-      );
+      const result = await processCustomerQuestion(testCase.question);
 
       console.log("Classification:", result.classification);
       console.log("Reply:", result.reply);
 
       const collectionCorrect =
-        result.classification.collection ===
-        testCase.expectedCollection;
+        result.classification.collection === testCase.expectedCollection;
 
       const intentCorrect =
-        result.classification.intent ===
-        testCase.expectedIntent;
+        result.classification.intent === testCase.expectedIntent;
 
       const replyValid = result.reply.trim().length > 0;
 
-      
-    const rejectsMemory =
-    /ne želim.*dlakom/iu.test(testCase.question);
+      const rejectsMemory = /ne želim.*dlakom/iu.test(testCase.question);
 
-    const respectsRejection =
-    !rejectsMemory ||
-    !/\bmemory\b/iu.test(result.reply);
+      const respectsRejection =
+        !rejectsMemory || !/\bmemory\b/iu.test(result.reply);
 
-    
       const success =
-  collectionCorrect &&
-  intentCorrect &&
-  replyValid &&
-  respectsRejection;
+        collectionCorrect && intentCorrect && replyValid && respectsRejection;
 
       console.log(success ? "PASS" : "FAIL");
 
@@ -89,17 +76,15 @@ runTests().catch((error: unknown) => {
   process.exitCode = 1;
 });
 
-
-
 const catalogResult = await processCustomerQuestion(
-  "Tražim Steel Line prsten od čelika, masline i ametista."
+  "Tražim Steel Line prsten od čelika, masline i ametista.",
 );
 
 console.table(
   catalogResult.matchedProducts.map((match) => ({
     product: match.product.name,
-    score: match.score
-  }))
+    score: match.score,
+  })),
 );
 
 const bestProduct = catalogResult.matchedProducts[0];
@@ -107,50 +92,40 @@ const bestProduct = catalogResult.matchedProducts[0];
 if (
   !bestProduct ||
   bestProduct.product.id !== "demo-steel-002" ||
-  bestProduct.score !== 3
+  bestProduct.score !== 5 ||
+  !["nerđajući čelik", "maslina", "ametist"].every((material) =>
+    bestProduct.matchedTerms.includes(material),
+  )
 ) {
-  throw new Error(
-    "FAIL: Pipeline did not select the expected catalog product"
-  );
+  throw new Error("FAIL: Pipeline did not select the expected catalog product");
 }
 
 console.log("PASS: Pipeline catalog matching");
 
-
-
-const negativePreferenceResult =
-  await processCustomerQuestion(
-    "Ne želim prsten sa dlakom psa. Tražim običan drveni prsten."
-  );
+const negativePreferenceResult = await processCustomerQuestion(
+  "Ne želim prsten sa dlakom psa. Tražim običan drveni prsten.",
+);
 
 if (
   negativePreferenceResult.matchedProducts.some(
-    (match) => match.product.collection === "Memory"
+    (match) => match.product.collection === "Memory",
   )
 ) {
-  throw new Error(
-    "FAIL: Memory product recommended despite rejection"
-  );
+  throw new Error("FAIL: Memory product recommended despite rejection");
 }
 
 console.log("PASS: Memory rejection filtering");
 
+const materialExclusionResult = await processCustomerQuestion(
+  "Želim Memory prsten sa kosom, ali bez dlake ljubimca.",
+);
 
-const materialExclusionResult =
-  await processCustomerQuestion(
-    "Želim Memory prsten sa kosom, ali bez dlake ljubimca."
-  );
-
-const containsPetHair =
-  materialExclusionResult.matchedProducts.some(
-    (match) =>
-      match.product.materials.includes("dlaka ljubimca")
-  );
+const containsPetHair = materialExclusionResult.matchedProducts.some((match) =>
+  match.product.materials.includes("dlaka ljubimca"),
+);
 
 if (containsPetHair) {
-  throw new Error(
-    "FAIL: Product with excluded material was returned"
-  );
+  throw new Error("FAIL: Product with excluded material was returned");
 }
 
 console.log("PASS: Specific material exclusion");

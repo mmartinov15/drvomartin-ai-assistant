@@ -1,21 +1,16 @@
-
 import { classifyQuestion } from "./classifier.js";
 import { generateResponse } from "./responseGenerator.js";
 import type { Classification } from "../schemas/classification.js";
 import { getTemplateResponse } from "./responseTemplates.js";
-import {
-  extractNegativePreferences
-} from "./negativePreferences.js";
+import { extractNegativePreferences } from "./negativePreferences.js";
 
-import {
-  findMatchingProducts,
-  type ProductMatch
-} from "./productMatcher.js";
+import { findMatchingProducts, type ProductMatch } from "./productMatcher.js";
 
-import type {
-  CollectionName
-} from "../data/productCatalog.js";
+import type { CollectionName, CatalogProduct } from "../data/productCatalog.js";
 
+export interface PipelineOptions {
+  catalog?: CatalogProduct[];
+}
 export interface PipelineResult {
   question: string;
   classification: Classification;
@@ -24,7 +19,8 @@ export interface PipelineResult {
 }
 
 export async function processCustomerQuestion(
-  question: string
+  question: string,
+  options: PipelineOptions = {},
 ): Promise<PipelineResult> {
   const normalizedQuestion = question.trim();
 
@@ -33,58 +29,44 @@ export async function processCustomerQuestion(
   }
 
   // Step 1: Classify customer intent and collection.
-  const classification = await classifyQuestion(
-    normalizedQuestion
-  );
+  const classification = await classifyQuestion(normalizedQuestion);
 
   // Step 2: Find matching catalog products.
   const supportedCollections: CollectionName[] = [
     "Memory",
     "Steel Line",
-    "Bentwood"
+    "Bentwood",
   ];
 
   const collection = supportedCollections.find(
-    (name) => name === classification.collection
+    (name) => name === classification.collection,
   );
 
- 
+  const negativePreferences = extractNegativePreferences(normalizedQuestion);
 
-
-const negativePreferences =
-  extractNegativePreferences(normalizedQuestion);
-
-const matchedProducts = findMatchingProducts(
-  normalizedQuestion,
-  {
+  const matchedProducts = findMatchingProducts(normalizedQuestion, {
     ...(collection ? { collection } : {}),
-    excludedMaterials: negativePreferences.excludedMaterials
-  }
-).filter(
-  (match) =>
-    !negativePreferences.excludedCollections.includes(
-      match.product.collection
-    )
-);
-
-
-
+    ...(options.catalog !== undefined ? { catalog: options.catalog } : {}),
+    excludedMaterials: negativePreferences.excludedMaterials,
+  }).filter(
+    (match) =>
+      !negativePreferences.excludedCollections.includes(
+        match.product.collection,
+      ),
+  );
 
   // Step 3: Generate the customer-facing response.
   const templateReply = getTemplateResponse(classification);
 
   const reply =
     templateReply ??
-    await generateResponse(
-      normalizedQuestion,
-      classification
-    );
+    (await generateResponse(normalizedQuestion, classification));
 
   // Step 4: Return the structured result.
   return {
     question: normalizedQuestion,
     classification,
     reply,
-    matchedProducts
+    matchedProducts,
   };
 }
