@@ -3,11 +3,22 @@ import { classifyQuestion } from "./classifier.js";
 import { generateResponse } from "./responseGenerator.js";
 import type { Classification } from "../schemas/classification.js";
 import { getTemplateResponse } from "./responseTemplates.js";
+import { rejectsMemory } from "./productRules.js";
+
+import {
+  findMatchingProducts,
+  type ProductMatch
+} from "./productMatcher.js";
+
+import type {
+  CollectionName
+} from "../data/productCatalog.js";
 
 export interface PipelineResult {
   question: string;
   classification: Classification;
   reply: string;
+  matchedProducts: ProductMatch[];
 }
 
 export async function processCustomerQuestion(
@@ -24,20 +35,45 @@ export async function processCustomerQuestion(
     normalizedQuestion
   );
 
-  // Step 2: Generate a response using product knowledge.
-    const templateReply = getTemplateResponse(classification);
-    const reply =
+  // Step 2: Find matching catalog products.
+  const supportedCollections: CollectionName[] = [
+    "Memory",
+    "Steel Line",
+    "Bentwood"
+  ];
+
+  const collection = supportedCollections.find(
+    (name) => name === classification.collection
+  );
+
+ 
+
+const matchedProducts = findMatchingProducts(
+  normalizedQuestion,
+  collection ? { collection } : {}
+).filter(
+  (match) =>
+    !rejectsMemory(normalizedQuestion) ||
+    match.product.collection !== "Memory"
+);
+
+
+
+  // Step 3: Generate the customer-facing response.
+  const templateReply = getTemplateResponse(classification);
+
+  const reply =
     templateReply ??
     await generateResponse(
-        normalizedQuestion,
-        classification
+      normalizedQuestion,
+      classification
     );
 
-
-  // Step 3: Return a structured result.
+  // Step 4: Return the structured result.
   return {
     question: normalizedQuestion,
     classification,
-    reply
+    reply,
+    matchedProducts
   };
 }

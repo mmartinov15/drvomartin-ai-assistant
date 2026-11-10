@@ -115,3 +115,22 @@ if (
 }
 
 console.log("PASS: Pipeline catalog matching");
+
+
+
+const negativePreferenceResult =
+  await processCustomerQuestion(
+    "Ne želim prsten sa dlakom psa. Tražim običan drveni prsten."
+  );
+
+if (
+  negativePreferenceResult.matchedProducts.some(
+    (match) => match.product.collection === "Memory"
+  )
+) {
+  throw new Error(
+    "FAIL: Memory product recommended despite rejection"
+  );
+}
+
+console.log("PASS: Memory rejection filtering");
