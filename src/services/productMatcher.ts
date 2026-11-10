@@ -97,6 +97,36 @@ function matchesKeyword(
 
 
 
+function getProductTypeScore(
+  question: string,
+  productName: string
+): number {
+  const normalizedQuestion = normalizeText(question);
+  const normalizedName = normalizeText(productName);
+
+  const wantsWeddingBands =
+    /\bburm[a-z]*\b/u.test(normalizedQuestion);
+
+  const wantsSingleRing =
+    /\bprsten[a-z]*\b/u.test(normalizedQuestion) &&
+    !wantsWeddingBands;
+
+  const isWeddingBands =
+    /\bburm[a-z]*\b/u.test(normalizedName);
+
+  if (wantsWeddingBands) {
+    return isWeddingBands ? 2 : -2;
+  }
+
+  if (wantsSingleRing) {
+    return isWeddingBands ? -2 : 2;
+  }
+
+  return 0;
+}
+
+
+
 
 export function findMatchingProducts(
   question: string,
@@ -104,10 +134,11 @@ export function findMatchingProducts(
 ): ProductMatch[] {
   const normalizedQuestion = normalizeText(question);
   const results: ProductMatch[] = [];
+
   const catalog = options.catalog ?? productCatalog;
 
 
-  for (const product of productCatalog) {
+  for (const product of catalog) {
     // Filter by collection when explicitly provided.
     if (
       options.collection &&
@@ -134,11 +165,18 @@ export function findMatchingProducts(
         matchesKeyword(normalizedQuestion, material)
     );
 
-    const score = matchedTerms.length;
+const materialScore = matchedTerms.length;
 
-    if (score < (options.minScore ?? 1)) {
-      continue;
-    }
+if (materialScore < (options.minScore ?? 1)) {
+  continue;
+}
+
+const score =
+  materialScore +
+  getProductTypeScore(question, product.name);
+
+
+   
 
     results.push({
       product,
