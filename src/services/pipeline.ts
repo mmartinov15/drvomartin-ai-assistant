@@ -3,7 +3,9 @@ import { classifyQuestion } from "./classifier.js";
 import { generateResponse } from "./responseGenerator.js";
 import type { Classification } from "../schemas/classification.js";
 import { getTemplateResponse } from "./responseTemplates.js";
-import { rejectsMemory } from "./productRules.js";
+import {
+  extractNegativePreferences
+} from "./negativePreferences.js";
 
 import {
   findMatchingProducts,
@@ -48,14 +50,23 @@ export async function processCustomerQuestion(
 
  
 
+
+const negativePreferences =
+  extractNegativePreferences(normalizedQuestion);
+
 const matchedProducts = findMatchingProducts(
   normalizedQuestion,
-  collection ? { collection } : {}
+  {
+    ...(collection ? { collection } : {}),
+    excludedMaterials: negativePreferences.excludedMaterials
+  }
 ).filter(
   (match) =>
-    !rejectsMemory(normalizedQuestion) ||
-    match.product.collection !== "Memory"
+    !negativePreferences.excludedCollections.includes(
+      match.product.collection
+    )
 );
+
 
 
 

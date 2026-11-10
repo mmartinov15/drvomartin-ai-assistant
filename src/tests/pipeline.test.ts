@@ -134,3 +134,23 @@ if (
 }
 
 console.log("PASS: Memory rejection filtering");
+
+
+const materialExclusionResult =
+  await processCustomerQuestion(
+    "Želim Memory prsten sa kosom, ali bez dlake ljubimca."
+  );
+
+const containsPetHair =
+  materialExclusionResult.matchedProducts.some(
+    (match) =>
+      match.product.materials.includes("dlaka ljubimca")
+  );
+
+if (containsPetHair) {
+  throw new Error(
+    "FAIL: Product with excluded material was returned"
+  );
+}
+
+console.log("PASS: Specific material exclusion");
