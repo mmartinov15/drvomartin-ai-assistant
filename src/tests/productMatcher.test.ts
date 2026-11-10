@@ -48,3 +48,51 @@ if(bestMatch.score !== 3){
 
 
 console.log("PASS: Correct product selected");
+
+
+const steelMatches = findMatchingProducts(
+  "Tražim prsten od čelika, masline i ametista.",
+  { collection: "Steel Line" }
+);
+
+if (
+  steelMatches.length !== 2 ||
+  steelMatches.some(
+    (match) => match.product.collection !== "Steel Line"
+  )
+) {
+  throw new Error("FAIL: Collection filtering");
+}
+
+console.log("PASS: Collection filtering");
+
+const withoutMemory = findMatchingProducts(
+  "Tražim prsten od čelika, ali bez dlake ljubimca.",
+  { excludedMaterials: ["dlaka ljubimca"] }
+);
+
+if (
+  withoutMemory.some(
+    (match) => match.product.collection === "Memory"
+  )
+) {
+  throw new Error("FAIL: Excluded material filtering");
+}
+
+console.log("PASS: Excluded material filtering");
+
+const strongMatches = findMatchingProducts(
+  "Tražim prsten od celika, maslinovog drveta i ametista.",
+  { minScore: 2 }
+);
+
+
+if (
+  strongMatches.length !== 1 ||
+  strongMatches[0]?.product.id !== "demo-steel-002"
+) {
+  throw new Error("FAIL: Minimum score filtering");
+}
+
+
+console.log("PASS: Minimum score filtering");

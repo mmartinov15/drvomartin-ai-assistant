@@ -4,10 +4,18 @@ import {
   type CatalogProduct
 } from "../data/productCatalog.js";
 
+import type { CollectionName } from "../data/productCatalog.js";
+
 export interface ProductMatch {
   product: CatalogProduct;
   score: number;
   matchedTerms: string[];
+}
+
+export interface ProductSearchOptions {
+  collection?: CollectionName;
+  excludedMaterials?: string[];
+  minScore?: number;
 }
 
 const materialKeywords: Record<string, string[]> = {
@@ -64,44 +72,56 @@ function matchesKeyword(
 
 
 
+
 export function findMatchingProducts(
-  question: string
+  question: string,
+  options: ProductSearchOptions = {}
 ): ProductMatch[] {
   const normalizedQuestion = normalizeText(question);
-
   const results: ProductMatch[] = [];
 
   for (const product of productCatalog) {
+    // Filter by collection when explicitly provided.
+    if (
+      options.collection &&
+      product.collection !== options.collection
+    ) {
+      continue;
+    }
 
+    // Exclude products containing rejected materials.
+    const hasExcludedMaterial =
+      options.excludedMaterials?.some((excluded) =>
+        product.materials.some(
+          (material) =>
+            normalizeText(material) === normalizeText(excluded)
+        )
+      ) ?? false;
 
-    // if (product.collection === "Steel Line") {
-    // console.log("DEBUG PRODUCT:", product.name);
-
-    // for (const material of product.materials) {
-    //     console.log({
-    //     material,
-    //     dictionaryEntry: materialKeywords[material],
-    //     matched: matchesKeyword(normalizedQuestion, material)
-    //     });
-    // }
-    // }
-
+    if (hasExcludedMaterial) {
+      continue;
+    }
 
     const matchedTerms = product.materials.filter(
       (material) =>
         matchesKeyword(normalizedQuestion, material)
     );
 
-    if (matchedTerms.length === 0) {
+    const score = matchedTerms.length;
+
+    if (score < (options.minScore ?? 1)) {
       continue;
     }
 
     results.push({
       product,
-      score: matchedTerms.length,
+      score,
       matchedTerms
     });
   }
 
   return results.sort((a, b) => b.score - a.score);
 }
+
+
+
