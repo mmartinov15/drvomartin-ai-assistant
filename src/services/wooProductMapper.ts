@@ -2,6 +2,9 @@
 import type { WooProduct } from "./woocommerceClient.js";
 import type { CatalogProduct } from "../data/productCatalog.js";
 import { mapWooCollection } from "./wooCollectionMapping.js";
+import {
+  extractMaterialsFromName
+} from "./materialExtractor.js";
 
 export function mapWooProduct(
   product: WooProduct
@@ -27,11 +30,24 @@ export function mapWooProduct(
     return null;
   }
 
-  const materials = product.attributes
-    .filter((attribute) =>
-      /materijal|material/i.test(attribute.name)
-    )
-    .flatMap((attribute) => attribute.options);
+ 
+const attributeMaterials = product.attributes
+  .filter((attribute) =>
+    /materijal|material/i.test(attribute.name)
+  )
+  .flatMap((attribute) => attribute.options);
+
+const nameMaterials = extractMaterialsFromName(
+  product.name
+);
+
+const materials = [
+  ...new Set([
+    ...attributeMaterials,
+    ...nameMaterials
+  ])
+];
+
 
   return {
     id: String(product.id),
