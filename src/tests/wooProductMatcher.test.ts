@@ -19,21 +19,6 @@ const targetProduct = catalog.find(
 
 console.log("\nTarget product:", targetProduct ?? "NOT FOUND");
 
-const diagnosticMatches = findMatchingProducts(
-  "Želim prsten sa dečjom kosom",
-  { catalog, minScore: 0 }
-);
-
-console.log(
-  "\nDiagnostic matches:",
-  diagnosticMatches
-    .filter((match) => match.product.id === "30269")
-    .map((match) => ({
-      id: match.product.id,
-      score: match.score,
-      matchedTerms: match.matchedTerms
-    }))
-);
 
 
 if (catalog.length === 0) {
@@ -52,7 +37,11 @@ const cases = [
   {
     question: "Želim prsten od amaranta i tikovine",
     expectedId: "30263"
-  }
+  },
+  {
+  question: "Želim burme sa dlakom ljubimca",
+  expectedId: "30275"
+},
 ];
 
 for (const testCase of cases) {
@@ -72,9 +61,23 @@ for (const testCase of cases) {
     }))
   );
 
-  const found = matches.some(
-    (match) => match.product.id === testCase.expectedId
+  
+const firstMatch = matches[0];
+
+if (firstMatch?.product.id !== testCase.expectedId) {
+  throw new Error(
+    `FAIL: Expected first product ${testCase.expectedId}, ` +
+    `received ${firstMatch?.product.id ?? "none"}`
   );
+}
+
+console.log(
+  `PASS: Correct first product ${testCase.expectedId}`
+);
+
+const found = matches.some(
+  (match) => match.product.id === testCase.expectedId
+);
 
   if (!found) {
     throw new Error(

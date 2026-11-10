@@ -40,11 +40,30 @@ if(
     );
 }
 
-if(bestMatch.score !== 3){
-    throw new Error(
-        `Fail : Expected score 3, received ${bestMatch.score}`
-    );
+
+const expectedMaterials = [
+  "nerđajući čelik",
+  "maslina",
+  "ametist"
+];
+
+const allMaterialsMatched = expectedMaterials.every(
+  (material) => bestMatch.matchedTerms.includes(material)
+);
+
+if (!allMaterialsMatched) {
+  throw new Error(
+    `FAIL: Expected materials ${expectedMaterials.join(", ")}, ` +
+    `received ${bestMatch.matchedTerms.join(", ")}`
+  );
 }
+
+if (bestMatch.score !== 5) {
+  throw new Error(
+    `FAIL: Expected ranking score 5, received ${bestMatch.score}`
+  );
+}
+
 
 
 console.log("PASS: Correct product selected");
