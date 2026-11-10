@@ -42,3 +42,37 @@ runTest().catch((error: unknown) => {
   console.error("FAIL:", error);
   process.exitCode = 1;
 });
+
+
+
+const singleRingResult = await processWooCustomerQuestion(
+  "Želim prsten sa dlakom ljubimca, ali ne želim burme."
+);
+
+console.table(
+  singleRingResult.matchedProducts.map((match) => ({
+    id: match.product.id,
+    name: match.product.name,
+    score: match.score
+  }))
+);
+
+const recommendedWeddingBands =
+  singleRingResult.matchedProducts.some(
+    (match) => /\bburm[a-z]*\b/iu.test(match.product.name)
+  );
+
+if (recommendedWeddingBands) {
+  throw new Error(
+    "FAIL: Wedding bands returned despite customer rejection"
+  );
+}
+
+if (singleRingResult.matchedProducts[0]?.product.id !== "30280") {
+  throw new Error(
+    "FAIL: Expected single Memory ring 30280"
+  );
+}
+
+console.log("PASS: Single ring preference respected");
+

@@ -5,6 +5,10 @@ import { getTemplateResponse } from "./responseTemplates.js";
 import { extractNegativePreferences } from "./negativePreferences.js";
 
 import { findMatchingProducts, type ProductMatch } from "./productMatcher.js";
+import {
+  buildProductRecommendationResponse
+} from "./productRecommendationResponse.js";
+
 
 import type { CollectionName, CatalogProduct } from "../data/productCatalog.js";
 
@@ -56,11 +60,22 @@ export async function processCustomerQuestion(
   );
 
   // Step 3: Generate the customer-facing response.
-  const templateReply = getTemplateResponse(classification);
+ 
+const productReply =
+  classification.intent === "product_recommendation" &&
+  options.catalog !== undefined
+    ? buildProductRecommendationResponse(matchedProducts)
+    : null;
 
-  const reply =
-    templateReply ??
-    (await generateResponse(normalizedQuestion, classification));
+const templateReply = getTemplateResponse(classification);
+
+const reply =
+  productReply ??
+  templateReply ??
+  await generateResponse(
+    normalizedQuestion,
+    classification
+  );
 
   // Step 4: Return the structured result.
   return {
