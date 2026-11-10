@@ -88,3 +88,30 @@ runTests().catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });
+
+
+
+const catalogResult = await processCustomerQuestion(
+  "Tražim Steel Line prsten od čelika, masline i ametista."
+);
+
+console.table(
+  catalogResult.matchedProducts.map((match) => ({
+    product: match.product.name,
+    score: match.score
+  }))
+);
+
+const bestProduct = catalogResult.matchedProducts[0];
+
+if (
+  !bestProduct ||
+  bestProduct.product.id !== "demo-steel-002" ||
+  bestProduct.score !== 3
+) {
+  throw new Error(
+    "FAIL: Pipeline did not select the expected catalog product"
+  );
+}
+
+console.log("PASS: Pipeline catalog matching");
