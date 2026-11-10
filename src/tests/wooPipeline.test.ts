@@ -1,0 +1,44 @@
+import { processWooCustomerQuestion } from "../services/wooPipeline.js";
+
+const question = "Želim prsten sa dečjom kosom.";
+
+async function runTest() {
+  const result = await processWooCustomerQuestion(question);
+
+  console.log("Question:", result.question);
+  console.log("Classification:", result.classification);
+  console.log("Reply:", result.reply);
+
+  console.table(
+    result.matchedProducts.map((match) => ({
+      id: match.product.id,
+      product: match.product.name,
+      score: match.score,
+      price: match.product.price,
+      url: match.product.productUrl,
+    })),
+  );
+
+  const bestProduct = result.matchedProducts[0];
+
+  if (!bestProduct || bestProduct.product.id !== "30269") {
+    throw new Error("FAIL: Expected WooCommerce product 30269 as first match");
+  }
+
+  if (!bestProduct.product.productUrl) {
+    throw new Error("FAIL: Product URL is missing");
+  }
+
+  if (
+    result.matchedProducts.some((match) => match.product.id.startsWith("demo-"))
+  ) {
+    throw new Error("FAIL: Demo products appeared in WooCommerce results");
+  }
+
+  console.log("PASS: WooCommerce pipeline integration");
+}
+
+runTest().catch((error: unknown) => {
+  console.error("FAIL:", error);
+  process.exitCode = 1;
+});

@@ -1,0 +1,44 @@
+import { fetchWooProducts, type WooProduct } from "./woocommerceClient.js";
+
+import { mapWooProduct } from "./wooProductMapper.js";
+import { processCustomerQuestion, type PipelineResult } from "./pipeline.js";
+
+async function fetchAllWooProducts() {
+  const perPage = 100;
+  const maxPages = 20;
+  const allProducts: WooProduct[] = [];
+
+  for (let page = 1; page <= maxPages; page++) {
+    const products = await fetchWooProducts(page, perPage);
+
+    allProducts.push(...products);
+
+    if (products.length < perPage) {
+      return allProducts;
+    }
+  }
+
+  throw new Error("WooCommerce catalog exceeded pagination limit");
+}
+
+export async function processWooCustomerQuestion(
+  question: string,
+): Promise<PipelineResult> {
+  // Fetch published WooCommerce products.
+  const wooProducts = await fetchWooProducts();
+
+  // Keep products that belong to supported collections.
+  const catalog = wooProducts
+    .filter((product) => product.stock_status === "instock")
+    .map(mapWooProduct)
+    .filter((product) => product !== null);
+
+  if (catalog.length === 0) {
+    throw new Error("No available WooCommerce products found");
+  }
+
+  // Pass real products to the existing AI pipeline.
+  return processCustomerQuestion(question, {
+    catalog,
+  });
+}
