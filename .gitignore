@@ -20,3 +20,7 @@ Thumbs.db
 # Local auto-commit tooling
 auto-commit-watch.ps1
 auto-commit.log
+
+.env
+.env.*
+!.env.example
