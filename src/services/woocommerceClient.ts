@@ -25,6 +25,7 @@ export interface WooProduct {
 export async function fetchWooProducts(
   page = 1,
   perPage = 20,
+  fetchFn: typeof fetch = fetch,
 ): Promise<WooProduct[]> {
   const storeUrl = process.env.WOOCOMMERCE_URL;
   const consumerKey = process.env.WOOCOMMERCE_CONSUMER_KEY;
@@ -48,7 +49,7 @@ export async function fetchWooProducts(
     "base64",
   );
 
-  const response = await fetch(url, {
+  const response = await fetchFn(url, {
     method: "GET",
     headers: {
       Authorization: `Basic ${credentials}`,
