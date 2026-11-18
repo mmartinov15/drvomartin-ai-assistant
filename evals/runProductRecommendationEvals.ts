@@ -1,6 +1,5 @@
 import { productRecommendationCases } from "./productRecommendationCases.js";
 import { processWooCustomerQuestion } from "../src/services/wooPipeline.js";
-import { error } from "node:console";
 
 async function runEvals() {
     let passed = 0;
@@ -21,18 +20,6 @@ async function runEvals() {
                 result: success ? "PASS" : "FAIL",
             });
 
-           if (testCase.id === "EVAL-002" || testCase.id === "EVAL-003") {
-
-                console.log(`DEBUG ${testCase.id}:`, {
-                    classification: result.classification,
-                    matchedProducts: result.matchedProducts.map((match) => ({
-                        id: match.product.id,
-                        name: match.product.name,
-                        score: match.score,
-                    })),
-                    reply: result.reply,
-                });
-            }
 
         } catch (error) {
             console.error({
