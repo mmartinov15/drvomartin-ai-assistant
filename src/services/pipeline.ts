@@ -3,6 +3,7 @@ import { generateResponse } from "./responseGenerator.js";
 import type { Classification } from "../schemas/classification.js";
 import { getTemplateResponse } from "./responseTemplates.js";
 import { extractNegativePreferences } from "./negativePreferences.js";
+import { detectCollection, rejectsMemory } from "./productRules.js";
 
 import { findMatchingProducts, type ProductMatch } from "./productMatcher.js";
 import {
@@ -42,9 +43,17 @@ export async function processCustomerQuestion(
     "Bentwood",
   ];
 
-  const collection = supportedCollections.find(
-    (name) => name === classification.collection,
-  );
+
+  const ruleBasedCollection = detectCollection(normalizedQuestion);
+
+  const collection =
+    ruleBasedCollection === "Memory" &&
+      !rejectsMemory(normalizedQuestion)
+      ? "Memory"
+      : supportedCollections.find(
+        (name) => name === classification.collection,
+      );
+
 
   const negativePreferences = extractNegativePreferences(normalizedQuestion);
 
@@ -60,32 +69,32 @@ export async function processCustomerQuestion(
   );
 
   // Step 3: Generate the customer-facing response.
- const isRealCatalogRecommendation =
-  classification.intent === "product_recommendation" &&
-  options.catalog !== undefined;
+  const isRealCatalogRecommendation =
+    classification.intent === "product_recommendation" &&
+    options.catalog !== undefined;
 
-const productReply = isRealCatalogRecommendation
-  ? buildProductRecommendationResponse(matchedProducts)
-  : null;
-
-const noMatchReply =
-  isRealCatalogRecommendation &&
-  matchedProducts.length === 0
-    ? "Nisam pronašao proizvod koji odgovara vašem zahtevu " +
-      "među trenutno dostupnim proizvodima u katalogu. " +
-      "Možete li mi reći koji materijal ili vrstu prstena želite?"
+  const productReply = isRealCatalogRecommendation
+    ? buildProductRecommendationResponse(matchedProducts)
     : null;
 
-const templateReply = getTemplateResponse(classification);
+  const noMatchReply =
+    isRealCatalogRecommendation &&
+      matchedProducts.length === 0
+      ? "Nisam pronašao proizvod koji odgovara vašem zahtevu " +
+      "među trenutno dostupnim proizvodima u katalogu. " +
+      "Možete li mi reći koji materijal ili vrstu prstena želite?"
+      : null;
 
-const reply =
-  productReply ??
-  noMatchReply ??
-  templateReply ??
-  await generateResponse(
-    normalizedQuestion,
-    classification
-  );
+  const templateReply = getTemplateResponse(classification);
+
+  const reply =
+    productReply ??
+    noMatchReply ??
+    templateReply ??
+    await generateResponse(
+      normalizedQuestion,
+      classification
+    );
 
 
   // Step 4: Return the structured result.
