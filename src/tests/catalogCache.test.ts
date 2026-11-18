@@ -60,6 +60,32 @@ async function runTests() {
 
   assert.equal(fetchCount, 4);
   console.log("PASS: Cache recovers after failed refresh");
+
+
+  // Test 5: Concurrent requests share one fetch
+  let concurrentFetchCount = 0;
+
+  const concurrentCache = createCatalogCache(
+    async () => {
+      concurrentFetchCount++;
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      return ["product-1"];
+    },
+    5000,
+  );
+
+  const [resultA, resultB] = await Promise.all([
+    concurrentCache.get(),
+    concurrentCache.get(),
+  ]);
+
+  assert.equal(concurrentFetchCount, 1);
+  assert.deepEqual(resultA, resultB);
+
+  console.log("PASS: Concurrent requests share one fetch");
+
 }
 
 runTests().catch((error) => {
