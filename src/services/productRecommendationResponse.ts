@@ -28,10 +28,11 @@ export function buildProductRecommendationResponse(
     );
   }
 
+
   if (product.stockStatus === "outofstock") {
     parts.push(
       "Ovaj proizvod trenutno nije označen kao dostupan na stanju.",
-      " Pre poručivanja potrebno je potvrditi dostupnost i mogućnost izrade."
+      "Pre poručivanja potrebno je potvrditi dostupnost i mogućnost izrade."
     );
   }
 
