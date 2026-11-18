@@ -2,12 +2,11 @@ import { fetchWooProducts, type WooProduct } from "./woocommerceClient.js";
 
 import { mapWooProduct } from "./wooProductMapper.js";
 import { processCustomerQuestion, type PipelineResult } from "./pipeline.js";
+import { createCatalogCache } from "./catalogCache.js";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-let cachedProducts: WooProduct[] | null = null;
-let cacheExpiresAt = 0;
-let pendingFetch: Promise<WooProduct[]> | null = null;
+
 
 async function fetchAllWooProducts() {
   const perPage = 100;
@@ -27,39 +26,18 @@ async function fetchAllWooProducts() {
   throw new Error("WooCommerce catalog exceeded pagination limit");
 }
 
-
-async function getCachedWooProducts(): Promise<WooProduct[]> {
-  if (cachedProducts !== null && Date.now() < cacheExpiresAt) {
-  console.log("CACHE HIT: Using cached WooCommerce catalog");
-  return cachedProducts;
-}
-
- if (pendingFetch !== null) {
-  console.log("CACHE PENDING: Reusing active WooCommerce request");
-  return pendingFetch;
-}
-
-  console.log("CACHE MISS: Fetching WooCommerce catalog");
-  pendingFetch = fetchAllWooProducts();
-
-  try {
-    const products = await pendingFetch;
-
-    cachedProducts = products;
-    cacheExpiresAt = Date.now() + CACHE_TTL_MS;
-
-    return products;
-  } finally {
-    pendingFetch = null;
-  }
-}
+const catalogCache = createCatalogCache(
+  fetchAllWooProducts,
+  CACHE_TTL_MS,
+);
 
 
 export async function processWooCustomerQuestion(
   question: string,
 ): Promise<PipelineResult> {
+
   // Fetch published WooCommerce products.
-  const wooProducts = await getCachedWooProducts();
+  const wooProducts = await catalogCache.get();
 
   // Keep products that belong to supported collections.
   const catalog = wooProducts
