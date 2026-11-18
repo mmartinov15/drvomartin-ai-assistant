@@ -3,6 +3,22 @@ import type { CatalogProduct } from "../data/productCatalog.js";
 import { mapWooCollection } from "./wooCollectionMapping.js";
 import { extractMaterialsFromName } from "./materialExtractor.js";
 
+
+function getValidProductUrl(permalink: string): string | null {
+  try {
+    const url = new URL(permalink);
+
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return null;
+    }
+
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+
 export function mapWooProduct(product: WooProduct): CatalogProduct | null {
   const collection = mapWooCollection(
     product.categories.map((category) => category.name),
@@ -35,10 +51,10 @@ export function mapWooProduct(product: WooProduct): CatalogProduct | null {
     features: [],
     price,
     currency: "RSD",
-    productUrl: product.permalink || null,
+    productUrl: getValidProductUrl(product.permalink),
     stockStatus: product.stock_status as
-    | "instock"
-    | "outofstock"
-    | "onbackorder",
+      | "instock"
+      | "outofstock"
+      | "onbackorder",
   };
 }
