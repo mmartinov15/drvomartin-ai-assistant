@@ -3,6 +3,12 @@ import { fetchWooProducts, type WooProduct } from "./woocommerceClient.js";
 import { mapWooProduct } from "./wooProductMapper.js";
 import { processCustomerQuestion, type PipelineResult } from "./pipeline.js";
 
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+let cachedProducts: WooProduct[] | null = null;
+let cacheExpiresAt = 0;
+let pendingFetch: Promise<WooProduct[]> | null = null;
+
 async function fetchAllWooProducts() {
   const perPage = 100;
   const maxPages = 20;
@@ -21,11 +27,36 @@ async function fetchAllWooProducts() {
   throw new Error("WooCommerce catalog exceeded pagination limit");
 }
 
+
+async function getCachedWooProducts(): Promise<WooProduct[]> {
+  if (cachedProducts !== null && Date.now() < cacheExpiresAt) {
+    return cachedProducts;
+  }
+
+  if (pendingFetch !== null) {
+    return pendingFetch;
+  }
+
+  pendingFetch = fetchAllWooProducts();
+
+  try {
+    const products = await pendingFetch;
+
+    cachedProducts = products;
+    cacheExpiresAt = Date.now() + CACHE_TTL_MS;
+
+    return products;
+  } finally {
+    pendingFetch = null;
+  }
+}
+
+
 export async function processWooCustomerQuestion(
   question: string,
 ): Promise<PipelineResult> {
   // Fetch published WooCommerce products.
-  const wooProducts = await fetchAllWooProducts();
+  const wooProducts = await getCachedWooProducts();
 
   // Keep products that belong to supported collections.
   const catalog = wooProducts
