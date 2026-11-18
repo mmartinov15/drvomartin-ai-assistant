@@ -39,6 +39,7 @@ export async function processWooCustomerQuestion(
     throw new Error("No available WooCommerce products found");
   }
 
+
   // Pass real products to the existing AI pipeline.
   return processCustomerQuestion(question, {
     catalog,
