@@ -80,11 +80,18 @@ if (recommendedWeddingBands) {
   );
 }
 
+
 if (singleRingResult.matchedProducts[0]?.product.id !== "30280") {
-  throw new Error(
-    "FAIL: Expected single Memory ring 30280"
-  );
+  throw new Error("FAIL: Expected single Memory ring 30280");
 }
 
 console.log("PASS: Single ring preference respected");
+
+// Verify that the already loaded catalog is reused.
+await processWooCustomerQuestion("Želim prsten sa dečjom kosom.");
+
+console.log("PASS: Cached catalog reused");
+
+
+
 

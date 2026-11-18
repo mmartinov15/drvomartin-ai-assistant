@@ -30,13 +30,16 @@ async function fetchAllWooProducts() {
 
 async function getCachedWooProducts(): Promise<WooProduct[]> {
   if (cachedProducts !== null && Date.now() < cacheExpiresAt) {
-    return cachedProducts;
-  }
+  console.log("CACHE HIT: Using cached WooCommerce catalog");
+  return cachedProducts;
+}
 
-  if (pendingFetch !== null) {
-    return pendingFetch;
-  }
+ if (pendingFetch !== null) {
+  console.log("CACHE PENDING: Reusing active WooCommerce request");
+  return pendingFetch;
+}
 
+  console.log("CACHE MISS: Fetching WooCommerce catalog");
   pendingFetch = fetchAllWooProducts();
 
   try {
