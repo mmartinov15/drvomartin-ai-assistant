@@ -38,6 +38,10 @@ assert.match(
 
 console.log("PASS: Out-of-stock safety warning");
 
+assert.doesNotMatch(reply, / {2,}/);
+
+console.log("PASS: No extra whitespace in recommendation");
+
 // Test 3: Nema proizvoda
 const emptyReply = buildProductRecommendationResponse([]);
 
