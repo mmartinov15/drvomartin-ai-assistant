@@ -24,6 +24,18 @@ async function runTest() {
   if (!bestProduct || bestProduct.product.id !== "30269") {
     throw new Error("FAIL: Expected WooCommerce product 30269 as first match");
   }
+  if (
+  result.matchedProducts[0]?.product.stockStatus === "outofstock" &&
+  !result.reply.includes(
+    "potvrditi dostupnost i mogućnost izrade"
+  )
+) {
+  throw new Error(
+    "FAIL: Missing out-of-stock availability warning"
+  );
+}
+
+console.log("PASS: Out-of-stock availability warning");
 
   if (!bestProduct.product.productUrl) {
     throw new Error("FAIL: Product URL is missing");

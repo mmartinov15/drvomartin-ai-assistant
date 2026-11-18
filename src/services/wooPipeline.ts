@@ -25,13 +25,15 @@ export async function processWooCustomerQuestion(
   question: string,
 ): Promise<PipelineResult> {
   // Fetch published WooCommerce products.
-  const wooProducts = await fetchWooProducts();
+  const wooProducts = await fetchAllWooProducts();
 
   // Keep products that belong to supported collections.
   const catalog = wooProducts
-    .filter((product) => product.stock_status === "instock")
-    .map(mapWooProduct)
+    .filter((product) =>
+      ["instock", "outofstock"].includes(product.stock_status)
+    ).map(mapWooProduct)
     .filter((product) => product !== null);
+
 
   if (catalog.length === 0) {
     throw new Error("No available WooCommerce products found");

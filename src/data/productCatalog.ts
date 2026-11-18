@@ -10,6 +10,7 @@ export interface CatalogProduct {
   price: number | null;
   currency: "RSD";
   productUrl: string | null;
+  stockStatus?: "instock" | "outofstock" | "onbackorder";
 }
 
 export const productCatalog: CatalogProduct[] = [

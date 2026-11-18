@@ -36,5 +36,9 @@ export function mapWooProduct(product: WooProduct): CatalogProduct | null {
     price,
     currency: "RSD",
     productUrl: product.permalink || null,
+    stockStatus: product.stock_status as
+    | "instock"
+    | "outofstock"
+    | "onbackorder",
   };
 }
