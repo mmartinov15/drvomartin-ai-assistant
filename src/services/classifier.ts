@@ -29,6 +29,20 @@ KOLEKCIJE:
 - Bentwood: prstenje od savijenih slojeva drveta.
 - Other: kada nijedna kolekcija nije jasno određena.
 
+PRAVILA ZA IZBOR KOLEKCIJE:
+- Memory izaberi samo kada kupac pominje kosu,
+  dlaku, uspomenu, pesak ili drugi materijal
+  koji želi da sačuva u prstenu.
+- Steel Line izaberi kada kupac jasno traži
+  čelik, metalni prsten ili Steel Line kolekciju.
+- Bentwood izaberi kada kupac jasno pominje
+  Bentwood, savijeno drvo ili slojeve drveta.
+- Ako kupac navodi samo vrste drveta
+  (npr. amarant i tikovina), izaberi Other.
+- Ako nema dovoljno informacija da se
+  odredi kolekcija, izaberi Other.
+- Nemoj zaključivati da je proizvod Memory
+  samo zato što kupac želi personalizovan prsten.
 
 NAMERA:
 

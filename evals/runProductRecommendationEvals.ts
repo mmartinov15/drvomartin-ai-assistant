@@ -20,6 +20,19 @@ async function runEvals() {
                 actual: actualProductId,
                 result: success ? "PASS" : "FAIL",
             });
+
+            if (testCase.id === "EVAL-003") {
+  console.log("DEBUG EVAL-003:", {
+    classification: result.classification,
+    matchedProducts: result.matchedProducts.map((match) => ({
+      id: match.product.id,
+      name: match.product.name,
+      score: match.score,
+    })),
+    reply: result.reply,
+  });
+}
+
         } catch (error) {
             console.error({
                 id: testCase.id,
