@@ -1,30 +1,9 @@
-import { aiResponseSchema, type AIResponse } from "../schemas/aiResponse.js";
+import "dotenv/config";
 
+import { aiResponseSchema, type AIResponse } from "../schemas/aiResponse.js";
 import { detectCollection, rejectsMemory } from "./productRules.js";
 
-interface OllamaResponse {
-  response: string;
-}
-
-export async function askAI(question: string): Promise<AIResponse> {
-  const startTime = Date.now();
-  const detectedCollection = detectCollection(question);
-  const memoryRejected = rejectsMemory(question);
-
-  const requiredCollection =
-    detectedCollection === "Memory" && !memoryRejected ? "Memory" : null;
-
-  try {
-    const response = await fetch("http://localhost:11434/api/generate", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      signal: AbortSignal.timeout(60000),
-      body: JSON.stringify({
-        model: "qwen3:1.7b",
-
-        system: `
+const SYSTEM_PROMPT = `
 Ti si AI prodajni asistent brenda drvomARTin.
 
 INFORMACIJE O PROIZVODIMA:
@@ -51,7 +30,6 @@ PRAVILA:
   ili dostupnost.
 - Odgovaraj na srpskom jeziku.
 - Odgovori kratko, u najviše dve rečenice.
-
 
 KLASIFIKACIJA NAMERE (intent):
 
@@ -118,7 +96,6 @@ Primer:
 intent: other
 collection: Other
 
-
 VAŽNO:
 - Collection i intent klasifikuj nezavisno.
 - Pominjanje Memory kolekcije ne znači
@@ -128,7 +105,6 @@ VAŽNO:
 - Pitanje o mogućnosti izrade obično znači
   product_question.
 - Ne izmišljaj informacije koje nisu navedene.
-
 
 POSLOVNO PRAVILO:
 - Ako je navedena obavezna kolekcija, moraš je preporučiti.
@@ -145,39 +121,119 @@ FORMAT ODGOVORA:
 - Ako nema odgovarajuće kolekcije,
   koristi Other.
 - Ne dodaj Markdown niti tekst izvan JSON-a.
-          `,
+`;
 
-        prompt: requiredCollection
-          ? `Pitanje kupca: ${question} Obavezna kolekcija: ${requiredCollection}`
-          : question,
-        stream: false,
-        think: false,
+interface ProviderResponse {
+  response?: string;
+  choices?: Array<{
+    message?: {
+      content?: string | null;
+    };
+  }>;
+}
 
-        // Zahtevamo strukturisani JSON.
-        format: aiResponseSchema.toJSONSchema(),
-      }),
-    });
+export async function askAI(question: string): Promise<AIResponse> {
+  const startTime = Date.now();
 
-    // Proveravamo HTTP status.
-    if (!response.ok) {
-      throw new Error(`Ollama API error: ${response.status}`);
+  const detectedCollection = detectCollection(question);
+  const memoryRejected = rejectsMemory(question);
+
+  const requiredCollection =
+    detectedCollection === "Memory" && !memoryRejected ? "Memory" : null;
+
+  try {
+    const provider = process.env.AI_PROVIDER ?? "ollama";
+
+    if (provider !== "ollama" && provider !== "openrouter") {
+      throw new Error(`Unsupported AI provider: ${provider}`);
     }
 
-    const data = (await response.json()) as OllamaResponse;
+    const isOpenRouter = provider === "openrouter";
+    const apiKey = process.env.OPENROUTER_API_KEY;
 
-    // Pretvaramo JSON tekst u objekat.
-    const parsedJson: unknown = JSON.parse(data.response);
+    if (isOpenRouter && !apiKey) {
+      throw new Error("OPENROUTER_API_KEY is not configured");
+    }
 
-    // Validiramo odgovor pomoću Zod-a.
+    const userPrompt = requiredCollection
+      ? `Pitanje kupca: ${question}\nObavezna kolekcija: ${requiredCollection}`
+      : question;
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+
+    if (isOpenRouter) {
+      headers.Authorization = `Bearer ${apiKey}`;
+    }
+
+    const url = isOpenRouter
+      ? "https://openrouter.ai/api/v1/chat/completions"
+      : "http://localhost:11434/api/generate";
+
+    const requestBody = isOpenRouter
+      ? {
+          model: process.env.OPENROUTER_MODEL ?? "openai/gpt-4o-mini",
+          messages: [
+            {
+              role: "system",
+              content: SYSTEM_PROMPT,
+            },
+            {
+              role: "user",
+              content: userPrompt,
+            },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "ai_response",
+              strict: true,
+              schema: aiResponseSchema.toJSONSchema(),
+            },
+          },
+          temperature: 0,
+          stream: false,
+        }
+      : {
+          model: "qwen3:1.7b",
+          system: SYSTEM_PROMPT,
+          prompt: userPrompt,
+          stream: false,
+          think: false,
+          format: aiResponseSchema.toJSONSchema(),
+        };
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      signal: AbortSignal.timeout(60000),
+      body: JSON.stringify(requestBody),
+    });
+
+    if (!response.ok) {
+      throw new Error(`${provider} API error: ${response.status}`);
+    }
+
+    const data = (await response.json()) as ProviderResponse;
+
+    const content = isOpenRouter
+      ? data.choices?.[0]?.message?.content
+      : data.response;
+
+    if (typeof content !== "string" || !content.trim()) {
+      throw new Error("AI provider returned an invalid or empty response");
+    }
+
+    const parsedJson: unknown = JSON.parse(content);
+
     const validation = aiResponseSchema.safeParse(parsedJson);
 
     if (!validation.success) {
       console.error("AI validation failed:", validation.error.issues);
-
       throw new Error("AI returned invalid structured data");
     }
 
-    // Merimo vreme izvršavanja.
     const duration = Date.now() - startTime;
 
     console.log(`AI response time: ${duration} ms`);
@@ -209,7 +265,6 @@ FORMAT ODGOVORA:
       }
     }
 
-    // Vraćamo validirani objekat.
     return validation.data;
   } catch (error: unknown) {
     if (error instanceof SyntaxError) {
@@ -224,6 +279,7 @@ FORMAT ODGOVORA:
     } else {
       console.error("AI_ERROR:", error);
     }
+
     throw error;
   }
 }
