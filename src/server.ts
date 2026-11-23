@@ -3,7 +3,13 @@ import { createServer } from "node:http";
 import { answerCustomer } from "./services/customerAssistant.js";
 import { timingSafeEqual } from "node:crypto";
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT ?? 3000);
+const HOST = process.env.HOST ?? "127.0.0.1";
+
+if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) {
+  throw new Error("Invalid PORT configuration");
+}
+
 const MAX_BODY_BYTES = 4096;
 
 const ALLOWED_ORIGINS = new Set([
@@ -162,6 +168,6 @@ const server = createServer(async (req, res) => {
   sendJson(res, 404, { error: "Not found" });
 });
 
-server.listen(PORT, "127.0.0.1", () => {
-  console.log(`AI Assistant API running on http://127.0.0.1:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`AI Assistant API listening on ${HOST}:${PORT}`);
 });
