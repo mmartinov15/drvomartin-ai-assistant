@@ -6,6 +6,11 @@ import { answerCustomer } from "./services/customerAssistant.js";
 const PORT = 3000;
 const MAX_BODY_BYTES = 4096;
 
+const ALLOWED_ORIGINS = new Set([
+    "https://drvomartin.com",
+    "https://www.drvomartin.com",
+]);
+
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 10;
@@ -48,6 +53,29 @@ function sendJson(
 }
 
 const server = createServer(async (req, res) => {
+
+  const origin = req.headers.origin;
+
+  if (origin) {
+    if (!ALLOWED_ORIGINS.has(origin)) {
+      sendJson(res, 403, { error: "Origin not allowed" });
+      return;
+    }
+
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+
+  if (req.url === "/api/chat" && req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Max-Age": "600",
+    });
+    res.end();
+    return;
+  }
+
   if (req.url === "/health" && req.method === "GET") {
     sendJson(res, 200, { status: "ok" });
     return;
