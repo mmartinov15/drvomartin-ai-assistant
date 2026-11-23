@@ -1,3 +1,5 @@
+import "dotenv/config";
+
 import { getCollection } from "../data/products.js";
 import type { Classification } from "../schemas/classification.js";
 
@@ -15,7 +17,6 @@ export async function generateResponse(
 Ti si AI prodajni asistent brenda drvomARTin.
 
 Odgovaraj na srpskom jeziku, ljubazno i jasno.
-
 
 PRAVILA:
 - Odgovaraj isključivo na srpskom jeziku.
@@ -43,7 +44,6 @@ STIL:
 - Bez nepotrebnih uvoda.
 - Bez marketinških preterivanja.
 
-
 KLASIFIKACIJA:
 ${JSON.stringify(classification)}
 
@@ -51,48 +51,91 @@ PODACI O PROIZVODU:
 ${productContext}
 `;
 
-  const response = await fetch("http://localhost:11434/api/generate", {
+  const provider = process.env.AI_PROVIDER ?? "ollama";
+
+  if (provider !== "ollama" && provider !== "openrouter") {
+    throw new Error(`Unsupported AI provider: ${provider}`);
+  }
+
+  const isOpenRouter = provider === "openrouter";
+
+  const apiKey = process.env.OPENROUTER_API_KEY;
+
+  if (isOpenRouter && !apiKey) {
+    throw new Error("OPENROUTER_API_KEY is not configured");
+  }
+
+  const url = isOpenRouter
+    ? "https://openrouter.ai/api/v1/chat/completions"
+    : "http://localhost:11434/api/generate";
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (isOpenRouter) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
+
+  const requestBody = isOpenRouter
+    ? {
+        model: process.env.OPENROUTER_MODEL ?? "openai/gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: systemPrompt,
+          },
+          {
+            role: "user",
+            content: question,
+          },
+        ],
+        temperature: 0,
+        stream: false,
+      }
+    : {
+        model: "qwen3:1.7b",
+        system: systemPrompt,
+        prompt: question,
+        stream: false,
+        think: false,
+      };
+
+  const response = await fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "qwen3:1.7b",
-      system: systemPrompt,
-      prompt: question,
-      stream: false,
-      think: false,
-    }),
+    headers,
+    body: JSON.stringify(requestBody),
     signal: AbortSignal.timeout(60000),
   });
 
   if (!response.ok) {
-    throw new Error(`Ollama request failed: ${response.status}`);
+    throw new Error(`${provider} request failed: ${response.status}`);
   }
 
-  const data: unknown = await response.json();
+  const data = (await response.json()) as {
+    response?: string;
+    choices?: Array<{
+      message?: {
+        content?: string | null;
+      };
+    }>;
+  };
 
-  if (
-    typeof data !== "object" ||
-    data === null ||
-    !("response" in data) ||
-    typeof data.response !== "string"
-  ) {
-    throw new Error("Invalid Ollama response");
+  const content = isOpenRouter
+    ? data.choices?.[0]?.message?.content
+    : data.response;
+
+  if (typeof content !== "string" || !content.trim()) {
+    throw new Error(`${provider} returned an invalid or empty reply`);
   }
 
-  const reply = data.response.trim();
-
-  if (!reply) {
-    throw new Error("Ollama returned an empty reply");
-  }
+  const reply = content.trim();
 
   if (
     classification.intent === "product_recommendation" &&
     collection?.name === "Memory"
   ) {
     const mentionsMemory = reply.toLowerCase().includes("memory");
-
     const isQuestion = reply.endsWith("?");
 
     if (!mentionsMemory || isQuestion) {
