@@ -1,31 +1,84 @@
+
 import "dotenv/config";
-import { error } from "node:console";
 import { createServer } from "node:http";
+import { answerCustomer } from "./services/customerAssistant.js";
 
 const PORT = 3000;
+const MAX_BODY_BYTES = 4096;
 
-const server = createServer((req, res)=> {
-    if(req.url === "/health" && req.method === "GET") {
-        res.writeHead(200,{
-            "Content-Type": "application/json; charset=utf-8",
-        });
+function sendJson(
+  res: import("node:http").ServerResponse,
+  status: number,
+  data: unknown,
+) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+  });
+  res.end(JSON.stringify(data));
+}
 
-        res.end(JSON.stringify({status: "ok"}));
+const server = createServer(async (req, res) => {
+  if (req.url === "/health" && req.method === "GET") {
+    sendJson(res, 200, { status: "ok" });
+    return;
+  }
+
+  if (req.url === "/api/chat" && req.method === "POST") {
+    try {
+      let body = "";
+      let bodyBytes = 0;
+
+      for await (const chunk of req) {
+        bodyBytes += chunk.length;
+
+        if (bodyBytes > MAX_BODY_BYTES) {
+          sendJson(res, 413, { error: "Request too large" });
+          return;
+        }
+
+        body += chunk.toString("utf8");
+      }
+
+      let data: unknown;
+
+      try {
+        data = JSON.parse(body);
+      } catch {
+        sendJson(res, 400, { error: "Invalid JSON" });
         return;
+      }
 
+      if (
+        typeof data !== "object" ||
+        data === null ||
+        !("question" in data) ||
+        typeof data.question !== "string" ||
+        data.question.trim().length === 0 ||
+        data.question.length > 1000
+      ) {
+        sendJson(res, 400, {
+          error: "Question must be a non-empty string of up to 1000 characters",
+        });
+        return;
+      }
 
+      const result = await answerCustomer(data.question.trim());
+
+      sendJson(res, result.success ? 200 : 503, result);
+    } catch (error) {
+      console.error("Chat API error:", error);
+
+      if (!res.headersSent) {
+        sendJson(res, 500, { error: "Internal server error" });
+      }
     }
 
-    res.writeHead(404,{
-        "Content-Type": "application/json; charset=utf-8",
+    return;
+  }
 
-    }
-    );
-
-    res.end(JSON.stringify({error:"Not found"}));
+  sendJson(res, 404, { error: "Not found" });
 });
 
-server.listen(PORT,"127.0.0.1",()=>{
-    console.log(`AI Assistant API running on http:///127.0.0.1:${PORT}`);
+server.listen(PORT, "127.0.0.1", () => {
+  console.log(`AI Assistant API running on http://127.0.0.1:${PORT}`);
 });
-
