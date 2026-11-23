@@ -2,6 +2,7 @@
 import "dotenv/config";
 import { createServer } from "node:http";
 import { answerCustomer } from "./services/customerAssistant.js";
+import { timingSafeEqual } from "node:crypto";
 
 const PORT = 3000;
 const MAX_BODY_BYTES = 4096;
@@ -19,6 +20,25 @@ const requestCounts = new Map<
   string,
   { count: number; resetAt: number }
 >();
+
+const CHAT_API_KEY = process.env.CHAT_API_KEY;
+
+if (!CHAT_API_KEY || CHAT_API_KEY.length < 32) {
+  throw new Error("CHAT_API_KEY must contain at least 32 characters");
+}
+
+function isAuthorized(value: string | undefined): boolean {
+  if (!value) return false;
+
+  const provided = Buffer.from(value, "utf8");
+  const expected = Buffer.from(CHAT_API_KEY!, "utf8");
+
+  return (
+    provided.length === expected.length &&
+    timingSafeEqual(provided, expected)
+  );
+}
+
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
@@ -82,6 +102,13 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.url === "/api/chat" && req.method === "POST") {
+
+
+    if (!isAuthorized(req.headers["x-api-key"] as string | undefined)) {
+      sendJson(res, 401, { error: "Unauthorized" });
+      return;
+    }
+
 
 const ip = req.socket.remoteAddress ?? "unknown";
 
