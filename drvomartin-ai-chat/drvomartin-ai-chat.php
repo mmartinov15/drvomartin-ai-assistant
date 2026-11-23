@@ -59,24 +59,37 @@ function drvomartin_ai_rate_limit(
     global $wpdb;
 
     $bucket = (int) floor(time() / $window);
-    $option = 'dm_ai_rl_' . md5($scope . ':' . $bucket);
+    $option = 'dm_ai_' . md5($scope . ':' . $bucket);
 
-    // Create the counter if it does not exist.
-    add_option($option, '0', '', false);
+   //Acquire a short database-backend lock.
+   $lock_key = $key. '_lock';
+   $locked = false;
 
-    // Atomically increment only if the limit has not been reached.
-    $updated = $wpdb->query(
-        $wpdb->prepare(
-            "UPDATE {$wpdb->options}
-             SET option_value = CAST(option_value AS UNSIGNED) + 1
-             WHERE option_name = %s
-             AND CAST(option_value AS UNSIGNED) < %d",
-            $option,
-            $limit
-        )
-    );
+   for($attempt = 0; $attempt <5; $attempt++){
+    if(add_option($lock_key,(string)time(),'',false)){
+        $locked = true;
+        break;
+    }
 
-    return $updated === 1;
+    usleep(100000);
+   }
+   if(!$locked){
+    //fail closed if the counter cannot be safely updated.
+    return false;
+   }
+   try{
+    $count = (int)get_transient($key);
+
+    if($count>= $limit){
+        return false;
+    }
+
+            set_transient($key, $count + 1, $window + 5);
+
+            return true;
+   }finally{
+    delete_option($lock_key);
+   }
 }
 
 function drvomartin_ai_handle_chat(WP_REST_Request $request)
@@ -200,64 +213,4 @@ function drvomartin_ai_handle_chat(WP_REST_Request $request)
 
 
 
-/**
- * Schedule cleanup when the plugin is activated.
- */
-register_activation_hook(__FILE__, function () {
-    if (!wp_next_scheduled('drvomartin_ai_cleanup_event')) {
-        wp_schedule_event(
-            time() + HOUR_IN_SECONDS,
-            'hourly',
-            'drvomartin_ai_cleanup_event'
-        );
-    }
-});
 
-/**
- * Remove scheduled cleanup when the plugin is deactivated.
- */
-register_deactivation_hook(__FILE__, function () {
-    wp_clear_scheduled_hook('drvomartin_ai_cleanup_event');
-});
-
-/**
- * Remove expired rate-limit counters.
- */
-add_action('drvomartin_ai_cleanup_event', function () {
-    global $wpdb;
-
-    $current_minute_bucket = (int) floor(time() / 60);
-    $current_hour_bucket = (int) floor(time() / 3600);
-
-    // Existing counter names are hashes, so expiration
-    // cannot be determined from the option name.
-    // This cleanup uses a separate timestamp registry.
-    $registry = get_option('dm_ai_rate_limit_registry', []);
-
-    if (!is_array($registry)) {
-        return;
-    }
-
-    $remaining = [];
-
-    foreach ($registry as $option => $expires_at) {
-        if (
-            !is_string($option) ||
-            !str_starts_with($option, 'dm_ai_rl_')
-        ) {
-            continue;
-        }
-
-        if ((int) $expires_at <= time()) {
-            delete_option($option);
-        } else {
-            $remaining[$option] = $expires_at;
-        }
-    }
-
-    update_option(
-        'dm_ai_rate_limit_registry',
-        $remaining,
-        false
-    );
-});
