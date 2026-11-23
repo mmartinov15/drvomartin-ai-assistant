@@ -1,3 +1,6 @@
+
+import "dotenv/config";
+
 import { detectPurchaseIntent } from "./intentRules.js";
 
 import {
@@ -5,18 +8,7 @@ import {
   type Classification,
 } from "../schemas/classification.js";
 
-export async function classifyQuestion(
-  question: string,
-): Promise<Classification> {
-  const response = await fetch("http://localhost:11434/api/generate", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    signal: AbortSignal.timeout(60000),
-    body: JSON.stringify({
-      model: "qwen3:1.7b",
-      system: `
+const SYSTEM_PROMPT = `
 Ti si klasifikator pitanja kupaca brenda drvomARTin.
 
 Tvoj zadatak je samo klasifikacija.
@@ -68,7 +60,6 @@ other:
 - Pitanja koja nisu o izboru,
   karakteristikama ili izradi proizvoda.
 
-
 PRAVILA:
 - Ako kupac odbija jednu kolekciju,
   nemoj je birati kao preporuku.
@@ -76,23 +67,100 @@ PRAVILA:
   ne pretpostavljaj da je to Bentwood.
 - Ne izmišljaj proizvode.
 - Vrati isključivo JSON.
-        `,
-      prompt: question,
-      stream: false,
-      think: false,
-      format: classificationSchema.toJSONSchema(),
-    }),
+`;
+
+export async function classifyQuestion(
+  question: string,
+): Promise<Classification> {
+  const provider = process.env.AI_PROVIDER ?? "ollama";
+
+  if (provider !== "ollama" && provider !== "openrouter") {
+    throw new Error(`Unsupported AI provider: ${provider}`);
+  }
+
+  const isOpenRouter = provider === "openrouter";
+
+  const apiKey = process.env.OPENROUTER_API_KEY;
+
+  if (isOpenRouter && !apiKey) {
+    throw new Error("OPENROUTER_API_KEY is not configured");
+  }
+
+  const url = isOpenRouter
+    ? "https://openrouter.ai/api/v1/chat/completions"
+    : "http://localhost:11434/api/generate";
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (isOpenRouter) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
+
+  const requestBody = isOpenRouter
+    ? {
+        model:
+          process.env.OPENROUTER_MODEL ??
+          "openai/gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: SYSTEM_PROMPT,
+          },
+          {
+            role: "user",
+            content: question,
+          },
+        ],
+        response_format: {
+          type: "json_object",
+        },
+        temperature: 0,
+        stream: false,
+      }
+    : {
+        model: "qwen3:1.7b",
+        system: SYSTEM_PROMPT,
+        prompt: question,
+        stream: false,
+        think: false,
+        format: classificationSchema.toJSONSchema(),
+      };
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers,
+    signal: AbortSignal.timeout(60000),
+    body: JSON.stringify(requestBody),
   });
 
   if (!response.ok) {
-    throw new Error(`Ollama API error: ${response.status}`);
+    throw new Error(
+      `${provider} API error: ${response.status}`,
+    );
   }
 
   const data = (await response.json()) as {
-    response: string;
+    response?: string;
+    choices?: Array<{
+      message?: {
+        content?: string | null;
+      };
+    }>;
   };
 
-  const parsed: unknown = JSON.parse(data.response);
+  const content = isOpenRouter
+    ? data.choices?.[0]?.message?.content
+    : data.response;
+
+  if (!content) {
+    throw new Error(
+      `${provider} returned an empty response`,
+    );
+  }
+
+  const parsed: unknown = JSON.parse(content);
 
   const classification = classificationSchema.parse(parsed);
 
