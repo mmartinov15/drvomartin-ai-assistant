@@ -6,10 +6,7 @@ import { extractNegativePreferences } from "./negativePreferences.js";
 import { detectCollection, rejectsMemory } from "./productRules.js";
 
 import { findMatchingProducts, type ProductMatch } from "./productMatcher.js";
-import {
-  buildProductRecommendationResponse
-} from "./productRecommendationResponse.js";
-
+import { buildProductRecommendationResponse } from "./productRecommendationResponse.js";
 
 import type { CollectionName, CatalogProduct } from "../data/productCatalog.js";
 
@@ -43,17 +40,12 @@ export async function processCustomerQuestion(
     "Bentwood",
   ];
 
-
   const ruleBasedCollection = detectCollection(normalizedQuestion);
 
   const collection =
-    ruleBasedCollection === "Memory" &&
-      !rejectsMemory(normalizedQuestion)
+    ruleBasedCollection === "Memory" && !rejectsMemory(normalizedQuestion)
       ? "Memory"
-      : supportedCollections.find(
-        (name) => name === classification.collection,
-      );
-
+      : supportedCollections.find((name) => name === classification.collection);
 
   const negativePreferences = extractNegativePreferences(normalizedQuestion);
 
@@ -78,11 +70,10 @@ export async function processCustomerQuestion(
     : null;
 
   const noMatchReply =
-    isRealCatalogRecommendation &&
-      matchedProducts.length === 0
+    isRealCatalogRecommendation && matchedProducts.length === 0
       ? "Nisam pronašao proizvod koji odgovara vašem zahtevu " +
-      "među trenutno dostupnim proizvodima u katalogu. " +
-      "Možete li mi reći koji materijal ili vrstu prstena želite?"
+        "među trenutno dostupnim proizvodima u katalogu. " +
+        "Možete li mi reći koji materijal ili vrstu prstena želite?"
       : null;
 
   const templateReply = getTemplateResponse(classification);
@@ -91,11 +82,7 @@ export async function processCustomerQuestion(
     productReply ??
     noMatchReply ??
     templateReply ??
-    await generateResponse(
-      normalizedQuestion,
-      classification
-    );
-
+    (await generateResponse(normalizedQuestion, classification));
 
   // Step 4: Return the structured result.
   return {

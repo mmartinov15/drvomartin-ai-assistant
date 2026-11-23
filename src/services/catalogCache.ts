@@ -1,4 +1,3 @@
-
 export function createCatalogCache<T>(
   fetchData: () => Promise<T>,
   ttlMs: number,

@@ -1,4 +1,3 @@
-
 import assert from "node:assert/strict";
 import { createCatalogCache } from "../services/catalogCache.js";
 
@@ -47,10 +46,7 @@ async function runTests() {
   currentTime += 6000;
   shouldFail = true;
 
-  await assert.rejects(
-    cache.get(),
-    /Simulated WooCommerce failure/,
-  );
+  await assert.rejects(cache.get(), /Simulated WooCommerce failure/);
 
   assert.equal(fetchCount, 3);
 
@@ -61,20 +57,16 @@ async function runTests() {
   assert.equal(fetchCount, 4);
   console.log("PASS: Cache recovers after failed refresh");
 
-
   // Test 5: Concurrent requests share one fetch
   let concurrentFetchCount = 0;
 
-  const concurrentCache = createCatalogCache(
-    async () => {
-      concurrentFetchCount++;
+  const concurrentCache = createCatalogCache(async () => {
+    concurrentFetchCount++;
 
-      await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 50));
 
-      return ["product-1"];
-    },
-    5000,
-  );
+    return ["product-1"];
+  }, 5000);
 
   const [resultA, resultB] = await Promise.all([
     concurrentCache.get(),
@@ -85,7 +77,6 @@ async function runTests() {
   assert.deepEqual(resultA, resultB);
 
   console.log("PASS: Concurrent requests share one fetch");
-
 }
 
 runTests().catch((error) => {

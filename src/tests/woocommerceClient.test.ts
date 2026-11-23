@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { fetchWooProducts } from "../services/woocommerceClient.js";
@@ -26,8 +25,7 @@ async function runTests() {
   await assert.rejects(
     () => fetchWooProducts(1, 20, timeoutFetch as typeof fetch),
     (error: unknown) =>
-      error instanceof DOMException &&
-      error.name === "TimeoutError",
+      error instanceof DOMException && error.name === "TimeoutError",
   );
 
   console.log("PASS: API timeout handling");

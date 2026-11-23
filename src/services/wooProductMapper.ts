@@ -3,7 +3,6 @@ import type { CatalogProduct } from "../data/productCatalog.js";
 import { mapWooCollection } from "./wooCollectionMapping.js";
 import { extractMaterialsFromName } from "./materialExtractor.js";
 
-
 function getValidProductUrl(permalink: string): string | null {
   try {
     const url = new URL(permalink);
@@ -17,7 +16,6 @@ function getValidProductUrl(permalink: string): string | null {
     return null;
   }
 }
-
 
 export function mapWooProduct(product: WooProduct): CatalogProduct | null {
   const collection = mapWooCollection(
@@ -53,8 +51,6 @@ export function mapWooProduct(product: WooProduct): CatalogProduct | null {
     currency: "RSD",
     productUrl: getValidProductUrl(product.permalink),
     stockStatus: product.stock_status as
-      | "instock"
-      | "outofstock"
-      | "onbackorder",
+      "instock" | "outofstock" | "onbackorder",
   };
 }

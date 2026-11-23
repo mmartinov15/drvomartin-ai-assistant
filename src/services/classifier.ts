@@ -110,7 +110,6 @@ export async function classifyQuestion(
             content: question,
           },
         ],
-
         response_format: {
           type: "json_schema",
           json_schema: {
@@ -119,7 +118,6 @@ export async function classifyQuestion(
             schema: classificationSchema.toJSONSchema(),
           },
         },
-
         temperature: 0,
         stream: false,
       }

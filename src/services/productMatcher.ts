@@ -68,34 +68,23 @@ function matchesKeyword(question: string, keyword: string): boolean {
   });
 }
 
-
-function getProductTypeScore(
-  question: string,
-  productName: string
-): number {
+function getProductTypeScore(question: string, productName: string): number {
   const normalizedQuestion = normalizeText(question);
   const normalizedName = normalizeText(productName);
 
-  const mentionsWeddingBands =
-    /\bburm[a-z]*\b/u.test(normalizedQuestion);
+  const mentionsWeddingBands = /\bburm[a-z]*\b/u.test(normalizedQuestion);
 
-  const rejectsWeddingBands =
-    /\b(?:ne zelim|necu|bez)\s+burm[a-z]*\b/u.test(
-      normalizedQuestion
-    );
+  const rejectsWeddingBands = /\b(?:ne zelim|necu|bez)\s+burm[a-z]*\b/u.test(
+    normalizedQuestion,
+  );
 
-  const wantsWeddingBands =
-    mentionsWeddingBands && !rejectsWeddingBands;
+  const wantsWeddingBands = mentionsWeddingBands && !rejectsWeddingBands;
 
   const wantsSingleRing =
     rejectsWeddingBands ||
-    (
-      /\bprsten[a-z]*\b/u.test(normalizedQuestion) &&
-      !wantsWeddingBands
-    );
+    (/\bprsten[a-z]*\b/u.test(normalizedQuestion) && !wantsWeddingBands);
 
-  const isWeddingBands =
-    /\bburm[a-z]*\b/u.test(normalizedName);
+  const isWeddingBands = /\bburm[a-z]*\b/u.test(normalizedName);
 
   if (rejectsWeddingBands && isWeddingBands) {
     return -100;
@@ -112,7 +101,6 @@ function getProductTypeScore(
   return 0;
 }
 
-
 export function findMatchingProducts(
   question: string,
   options: ProductSearchOptions = {},
@@ -123,21 +111,18 @@ export function findMatchingProducts(
   const catalog = options.catalog ?? productCatalog;
 
   for (const product of catalog) {
+    const normalizedQuestion = normalizeText(question);
 
-const normalizedQuestion = normalizeText(question);
+    const rejectsWeddingBands = /\b(?:ne zelim|necu|bez)\s+burm[a-z]*\b/u.test(
+      normalizedQuestion,
+    );
 
-const rejectsWeddingBands =
-  /\b(?:ne zelim|necu|bez)\s+burm[a-z]*\b/u.test(
-    normalizedQuestion
-  );
-
-if (
-  rejectsWeddingBands &&
-  /\bburm[a-z]*\b/u.test(normalizeText(product.name))
-) {
-  continue;
-}
-
+    if (
+      rejectsWeddingBands &&
+      /\bburm[a-z]*\b/u.test(normalizeText(product.name))
+    ) {
+      continue;
+    }
 
     // Filter by collection when explicitly provided.
     if (options.collection && product.collection !== options.collection) {

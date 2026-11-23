@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 import { createServer } from "node:http";
 import { answerCustomer } from "./services/customerAssistant.js";
@@ -8,18 +7,14 @@ const PORT = 3000;
 const MAX_BODY_BYTES = 4096;
 
 const ALLOWED_ORIGINS = new Set([
-    "https://drvomartin.com",
-    "https://www.drvomartin.com",
+  "https://drvomartin.com",
+  "https://www.drvomartin.com",
 ]);
-
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 10;
 
-const requestCounts = new Map<
-  string,
-  { count: number; resetAt: number }
->();
+const requestCounts = new Map<string, { count: number; resetAt: number }>();
 
 const CHAT_API_KEY = process.env.CHAT_API_KEY;
 
@@ -34,11 +29,9 @@ function isAuthorized(value: string | undefined): boolean {
   const expected = Buffer.from(CHAT_API_KEY!, "utf8");
 
   return (
-    provided.length === expected.length &&
-    timingSafeEqual(provided, expected)
+    provided.length === expected.length && timingSafeEqual(provided, expected)
   );
 }
-
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
@@ -60,7 +53,6 @@ function isRateLimited(ip: string): boolean {
   return false;
 }
 
-
 function sendJson(
   res: import("node:http").ServerResponse,
   status: number,
@@ -73,7 +65,6 @@ function sendJson(
 }
 
 const server = createServer(async (req, res) => {
-
   const origin = req.headers.origin;
 
   if (origin) {
@@ -102,23 +93,19 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.url === "/api/chat" && req.method === "POST") {
-
-
     if (!isAuthorized(req.headers["x-api-key"] as string | undefined)) {
       sendJson(res, 401, { error: "Unauthorized" });
       return;
     }
 
+    const ip = req.socket.remoteAddress ?? "unknown";
 
-const ip = req.socket.remoteAddress ?? "unknown";
-
-if (isRateLimited(ip)) {
-  sendJson(res, 429, {
-    error: "Too many requests. Please try again later.",
-  });
-  return;
-}
-
+    if (isRateLimited(ip)) {
+      sendJson(res, 429, {
+        error: "Too many requests. Please try again later.",
+      });
+      return;
+    }
 
     try {
       let body = "";

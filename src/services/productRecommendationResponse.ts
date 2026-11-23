@@ -1,8 +1,7 @@
-
 import type { ProductMatch } from "./productMatcher.js";
 
 export function buildProductRecommendationResponse(
-  matches: ProductMatch[]
+  matches: ProductMatch[],
 ): string | null {
   const bestMatch = matches[0];
 
@@ -12,30 +11,24 @@ export function buildProductRecommendationResponse(
 
   const product = bestMatch.product;
 
-  const parts: string[] = [
-    `Preporučujemo model ${product.name}.`
-  ];
+  const parts: string[] = [`Preporučujemo model ${product.name}.`];
 
   if (product.price !== null) {
     parts.push(
-      `Cena je ${product.price.toLocaleString("sr-RS")} ${product.currency}.`
+      `Cena je ${product.price.toLocaleString("sr-RS")} ${product.currency}.`,
     );
   }
 
   if (product.productUrl) {
-    parts.push(
-      `Proizvod možete pogledati ovde: ${product.productUrl}`
-    );
+    parts.push(`Proizvod možete pogledati ovde: ${product.productUrl}`);
   }
-
 
   if (product.stockStatus === "outofstock") {
     parts.push(
       "Ovaj proizvod trenutno nije označen kao dostupan na stanju.",
-      "Pre poručivanja potrebno je potvrditi dostupnost i mogućnost izrade."
+      "Pre poručivanja potrebno je potvrditi dostupnost i mogućnost izrade.",
     );
   }
-
 
   return parts.join(" ");
 }
