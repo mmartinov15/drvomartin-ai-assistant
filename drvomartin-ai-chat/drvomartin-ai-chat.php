@@ -1,16 +1,16 @@
-n
+
 <?php
 /**
  * Plugin Name: drvomARTin AI Chat
  * Description: Floating AI shopping assistant for drvomARTin.
- * Version: 1.0.0
- * Requires PHP: 7.4
+ * Version: 1.1.0
+ * Requires PHP: 8.0
  * Text Domain: drvomartin-ai-chat
  */
 
 defined('ABSPATH') || exit;
 
-define('DRVOMARTIN_AI_CHAT_VERSION', '1.0.0');
+define('DRVOMARTIN_AI_CHAT_VERSION', '1.1.0');
 
 add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style(
@@ -31,9 +31,7 @@ add_action('wp_enqueue_scripts', function () {
     wp_add_inline_script(
         'drvomartin-ai-chat',
         'window.drvomartinChatConfig = ' . wp_json_encode([
-            'endpoint' => esc_url_raw(
-                rest_url('drvomartin-ai/v1/chat')
-            ),
+            'endpoint' => rest_url('drvomartin-ai/v1/chat'),
         ]) . ';',
         'before'
     );
@@ -47,9 +45,42 @@ add_action('rest_api_init', function () {
     ]);
 });
 
+/**
+ * Atomically reserve one request in a fixed time window.
+ *
+ * Uses wp_options as a shared counter. The unique option name
+ * prevents simultaneous requests from creating duplicate counters.
+ */
+function drvomartin_ai_rate_limit(
+    string $scope,
+    int $limit,
+    int $window
+): bool {
+    global $wpdb;
+
+    $bucket = (int) floor(time() / $window);
+    $option = 'dm_ai_rl_' . md5($scope . ':' . $bucket);
+
+    // Create the counter if it does not exist.
+    add_option($option, '0', '', false);
+
+    // Atomically increment only if the limit has not been reached.
+    $updated = $wpdb->query(
+        $wpdb->prepare(
+            "UPDATE {$wpdb->options}
+             SET option_value = CAST(option_value AS UNSIGNED) + 1
+             WHERE option_name = %s
+             AND CAST(option_value AS UNSIGNED) < %d",
+            $option,
+            $limit
+        )
+    );
+
+    return $updated === 1;
+}
+
 function drvomartin_ai_handle_chat(WP_REST_Request $request)
 {
-    // Check that the API key is configured.
     if (
         !defined('DRVOMARTIN_AI_API_KEY') ||
         !is_string(DRVOMARTIN_AI_API_KEY) ||
@@ -59,6 +90,17 @@ function drvomartin_ai_handle_chat(WP_REST_Request $request)
             'chat_unavailable',
             'Asistent trenutno nije dostupan.',
             ['status' => 503]
+        );
+    }
+
+    // Limit request body size.
+    $raw_body = $request->get_body();
+
+    if (strlen($raw_body) > 4096) {
+        return new WP_Error(
+            'request_too_large',
+            'Poruka je predugačka.',
+            ['status' => 413]
         );
     }
 
@@ -76,7 +118,6 @@ function drvomartin_ai_handle_chat(WP_REST_Request $request)
 
     if (
         $question === '' ||
-        strlen($question) > 4000 ||
         mb_strlen($question) > 1000
     ) {
         return new WP_Error(
@@ -86,13 +127,11 @@ function drvomartin_ai_handle_chat(WP_REST_Request $request)
         );
     }
 
-    // Basic rate limiting per client IP.
+    // Do not trust user-supplied forwarded IP headers.
     $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    $rate_key = 'drvomartin_chat_' . md5($ip);
 
-    $requests = (int) get_transient($rate_key);
-
-    if ($requests >= 10) {
+    // Maximum 10 requests per IP per minute.
+    if (!drvomartin_ai_rate_limit('ip:' . $ip, 10, 60)) {
         return new WP_Error(
             'rate_limited',
             'Previše zahteva. Pokušajte ponovo za minut.',
@@ -100,13 +139,20 @@ function drvomartin_ai_handle_chat(WP_REST_Request $request)
         );
     }
 
-    set_transient($rate_key, $requests + 1, MINUTE_IN_SECONDS);
+    // Global safeguard: maximum 100 requests per hour.
+    if (!drvomartin_ai_rate_limit('global', 100, 3600)) {
+        return new WP_Error(
+            'chat_busy',
+            'Asistent je trenutno zauzet. Pokušajte kasnije.',
+            ['status' => 429]
+        );
+    }
 
-    // Forward the question to the private Node.js API.
     $response = wp_remote_post(
         'https://ai.drvomartin.com/api/chat',
         [
             'timeout' => 30,
+            'redirection' => 0,
             'headers' => [
                 'Content-Type' => 'application/json',
                 'X-API-Key' => DRVOMARTIN_AI_API_KEY,
@@ -134,9 +180,10 @@ function drvomartin_ai_handle_chat(WP_REST_Request $request)
     if (
         $status !== 200 ||
         !is_array($data) ||
-        empty($data['success']) ||
+        ($data['success'] ?? false) !== true ||
         !isset($data['reply']) ||
-        !is_string($data['reply'])
+        !is_string($data['reply']) ||
+        $data['reply'] === ''
     ) {
         return new WP_Error(
             'upstream_error',
