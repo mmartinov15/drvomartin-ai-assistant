@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 
 import { detectPurchaseIntent } from "./intentRules.js";
@@ -100,9 +99,7 @@ export async function classifyQuestion(
 
   const requestBody = isOpenRouter
     ? {
-        model:
-          process.env.OPENROUTER_MODEL ??
-          "openai/gpt-4o-mini",
+        model: process.env.OPENROUTER_MODEL ?? "openai/gpt-4o-mini",
         messages: [
           {
             role: "system",
@@ -113,9 +110,16 @@ export async function classifyQuestion(
             content: question,
           },
         ],
+
         response_format: {
-          type: "json_object",
+          type: "json_schema",
+          json_schema: {
+            name: "product_classification",
+            strict: true,
+            schema: classificationSchema.toJSONSchema(),
+          },
         },
+
         temperature: 0,
         stream: false,
       }
@@ -136,9 +140,7 @@ export async function classifyQuestion(
   });
 
   if (!response.ok) {
-    throw new Error(
-      `${provider} API error: ${response.status}`,
-    );
+    throw new Error(`${provider} API error: ${response.status}`);
   }
 
   const data = (await response.json()) as {
@@ -155,9 +157,7 @@ export async function classifyQuestion(
     : data.response;
 
   if (!content) {
-    throw new Error(
-      `${provider} returned an empty response`,
-    );
+    throw new Error(`${provider} returned an empty response`);
   }
 
   const parsed: unknown = JSON.parse(content);
