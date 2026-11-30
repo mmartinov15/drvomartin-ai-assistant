@@ -2,14 +2,14 @@
 /**
  * Plugin Name: drvomARTin AI Chat
  * Description: Floating AI shopping assistant for drvomARTin.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires PHP: 8.0
  * Text Domain: drvomartin-ai-chat
  */
 
 defined('ABSPATH') || exit;
 
-define('DRVOMARTIN_AI_CHAT_VERSION', '1.1.0');
+define('DRVOMARTIN_AI_CHAT_VERSION', '1.2.0');
 
 add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style(
@@ -31,6 +31,7 @@ add_action('wp_enqueue_scripts', function () {
         'drvomartin-ai-chat',
         'window.drvomartinChatConfig = ' . wp_json_encode([
             'endpoint' => rest_url('drvomartin-ai/v1/chat'),
+            'logoUrl' => 'https://drvomartin.com/wp-content/uploads/2026/09/logo-novi.png',
         ]) . ';',
         'before'
     );
