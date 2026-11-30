@@ -12,7 +12,7 @@ export function mapWooCollection(categories: string[]): MappedCollection {
       .trim(),
   );
 
-  // Specific Memory categories take priority.
+  // Memory takes priority over construction type.
   if (
     normalized.some(
       (category) =>
@@ -28,6 +28,18 @@ export function mapWooCollection(categories: string[]): MappedCollection {
 
   if (normalized.some((category) => category.includes("steel line"))) {
     return "Steel Line";
+  }
+
+  if (
+    normalized.some(
+      (category) =>
+        category.includes("solid wood") ||
+        category.includes("punog drveta") ||
+        category.includes("puno drvo") ||
+        category.includes("masivnog drveta"),
+    )
+  ) {
+    return "Solid Wood";
   }
 
   return "Other";

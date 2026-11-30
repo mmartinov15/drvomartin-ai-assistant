@@ -26,3 +26,5 @@ auto-commit.log
 .env
 .env.*
 !.env.example
+
+reports/
