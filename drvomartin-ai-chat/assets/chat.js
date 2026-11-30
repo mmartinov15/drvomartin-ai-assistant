@@ -108,7 +108,7 @@
     const branding = createElement("div", "dm-chat-branding");
 
     const logo = createElement("img", "dm-chat-logo");
-    logo.src = config.logoUrl || LOGO_URL;
+    logo.src = config.logoUrl;
     logo.alt = "drvomARTin";
 
     logo.addEventListener("error", () => {

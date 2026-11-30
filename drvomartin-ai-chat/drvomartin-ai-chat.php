@@ -31,7 +31,7 @@ add_action('wp_enqueue_scripts', function () {
         'drvomartin-ai-chat',
         'window.drvomartinChatConfig = ' . wp_json_encode([
             'endpoint' => rest_url('drvomartin-ai/v1/chat'),
-            'logoUrl' => 'https://drvomartin.com/wp-content/uploads/2026/09/logo-novi.png',
+            'logoUrl' => 'logoUrl' => plugin_dir_url(__FILE__) . 'assets/drvomartin-chat-logo.png',
         ]) . ';',
         'before'
     );
