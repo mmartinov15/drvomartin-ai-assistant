@@ -59,37 +59,39 @@ function drvomartin_ai_rate_limit(
     global $wpdb;
 
     $bucket = (int) floor(time() / $window);
-    $option = 'dm_ai_' . md5($scope . ':' . $bucket);
+    $key = 'dm_ai_' . md5($scope . ':' . $bucket);
 
-   //Acquire a short database-backend lock.
-   $lock_key = $key. '_lock';
-   $locked = false;
+    // Acquire a short database-backed lock.
+    $lock_key = $key . '_lock';
+    $locked = false;
 
-   for($attempt = 0; $attempt <5; $attempt++){
-    if(add_option($lock_key,(string)time(),'',false)){
-        $locked = true;
-        break;
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        if (add_option($lock_key, (string) time(), '', false)) {
+            $locked = true;
+            break;
+        }
+
+        usleep(100000);
     }
 
-    usleep(100000);
-   }
-   if(!$locked){
-    //fail closed if the counter cannot be safely updated.
-    return false;
-   }
-   try{
-    $count = (int)get_transient($key);
-
-    if($count>= $limit){
+    if (!$locked) {
+        // Fail closed if the counter cannot be safely updated.
         return false;
     }
 
-            set_transient($key, $count + 1, $window + 5);
+    try {
+        $count = (int) get_transient($key);
 
-            return true;
-   }finally{
-    delete_option($lock_key);
-   }
+        if ($count >= $limit) {
+            return false;
+        }
+
+        set_transient($key, $count + 1, $window + 5);
+
+        return true;
+    } finally {
+        delete_option($lock_key);
+    }
 }
 
 function drvomartin_ai_handle_chat(WP_REST_Request $request)
