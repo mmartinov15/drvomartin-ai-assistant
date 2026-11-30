@@ -1,15 +1,60 @@
 export type CollectionName =
-  "Memory" | "Steel Line" | "Bentwood" | "Solid Wood";
+  "Memory" | "Steel Line" | "Bentwood" | "Solid Wood" | "Other";
+
+export type ProductType =
+  "ring" | "wedding_bands" | "ring_box" | "ring_sizer" | "other";
+
+export type ProductFeature =
+  "standard" | "epoxy" | "wire" | "geometry" | "crystal" | "memory";
+
+export type ProductPurpose =
+  "engagement" | "wedding" | "gift" | "memory" | "personal";
+
+export interface CatalogAttribute {
+  name: string;
+  slug?: string;
+  options: string[];
+  isVariation: boolean;
+}
+
+export interface CatalogCategory {
+  id: number;
+  name: string;
+  slug: string;
+}
 
 export interface CatalogProduct {
   id: string;
   name: string;
   collection: CollectionName;
+
+  productType?: ProductType;
+  productFeatures?: ProductFeature[];
+  purposes?: ProductPurpose[];
+
   materials: string[];
   features: string[];
+
+  categories?: CatalogCategory[];
+  attributes?: CatalogAttribute[];
+
+  woodTypes?: string[];
+  sizeOptions?: string[];
+  wireOptions?: string[];
+  finishOptions?: string[];
+  resinColors?: string[];
+  edgeOptions?: string[];
+
+  imageUrl?: string | null;
+  description?: string;
+
+  wooType?: string;
+  variationIds?: number[];
+
   price: number | null;
   currency: "RSD";
   productUrl: string | null;
+
   stockStatus?: "instock" | "outofstock" | "onbackorder";
 }
 
