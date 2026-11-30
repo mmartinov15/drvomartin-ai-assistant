@@ -6,20 +6,41 @@ export interface WooProduct {
   slug: string;
   permalink: string;
   status: string;
+
+  type?: string;
+
   price: string;
   regular_price: string;
   sale_price: string;
   stock_status: string;
+
+  description?: string;
+  short_description?: string;
+
   categories: {
     id: number;
     name: string;
     slug: string;
   }[];
+
   attributes: {
     id: number;
     name: string;
+    slug?: string;
     options: string[];
+    variation?: boolean;
+    visible?: boolean;
+    position?: number;
   }[];
+
+  images?: {
+    id: number;
+    src: string;
+    alt: string;
+    thumbnail?: string;
+  }[];
+
+  variations?: number[];
 }
 
 export async function fetchWooProducts(
