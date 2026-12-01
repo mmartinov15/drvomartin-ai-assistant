@@ -12,10 +12,13 @@ async function main() {
   console.log("Classification:", result);
 
   if (
-    result.collection !== "Memory" ||
-    result.intent !== "product_recommendation"
+    result.collection !== "Steel Line" ||
+    result.intent !== "product_recommendation" ||
+    result.productType !== "ring" ||
+    !result.productFeatures.includes("memory") ||
+    !result.purposes.includes("memory")
   ) {
-    throw new Error("Classificaion test FAILED");
+    throw new Error("Classification test FAILED");
   }
 
   console.log("PASS:Open Router classification");

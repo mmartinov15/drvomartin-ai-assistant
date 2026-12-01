@@ -1,6 +1,6 @@
 import "dotenv/config";
 
-import { getCollection } from "../data/products.js";
+import { getCollection, memoryProductContext } from "../data/products.js";
 import type { Classification } from "../schemas/classification.js";
 
 export async function generateResponse(
@@ -9,9 +9,18 @@ export async function generateResponse(
 ): Promise<string> {
   const collection = getCollection(classification.collection);
 
-  const productContext = collection
-    ? JSON.stringify(collection, null, 2)
-    : "Nije identifikovana konkretna kolekcija.";
+  const isMemoryRequest =
+    classification.productFeatures.includes("memory") ||
+    classification.collection === "Memory";
+
+  const productContext = JSON.stringify(
+    {
+      collection,
+      ...(isMemoryRequest ? { memory: memoryProductContext } : {}),
+    },
+    null,
+    2,
+  );
 
   const systemPrompt = `
 Ti si AI prodajni asistent brenda drvomARTin.
@@ -26,6 +35,16 @@ PRAVILA:
 - Ne preporučuj kolekciju koju je kupac odbio.
 - Ne ponavljaj korisničko pitanje.
 - Ne pretvaraj korisnički zahtev u novo pitanje.
+- Memory nije samostalna kolekcija, već kategorija
+  personalizovanih modela unutar Steel Line kolekcije.
+- Pravi kristali dostupni su isključivo u Steel Line kolekciji.
+- Geometrijski modeli pripadaju Bentwood kolekciji.
+- Ne pretpostavljaj da svaki model kolekcije ima sve
+  navedene materijale i karakteristike.
+- Poštuj tip proizvoda, karakteristike i namenu
+  iz klasifikacije.
+- Ne predstavljaj materijal koji kupac odbija
+  kao deo preporuke.
 
 AKO JE NAMERA product_recommendation:
 - Preporuči odgovarajuću kolekciju ako je identifikovana.
@@ -131,10 +150,7 @@ ${productContext}
 
   const reply = content.trim();
 
-  if (
-    classification.intent === "product_recommendation" &&
-    collection?.name === "Memory"
-  ) {
+  if (classification.intent === "product_recommendation" && isMemoryRequest) {
     const mentionsMemory = reply.toLowerCase().includes("memory");
     const isQuestion = reply.endsWith("?");
 
@@ -142,9 +158,8 @@ ${productContext}
       console.warn("Generated reply failed basic checks; using fallback.");
 
       return (
-        "Preporučujemo Memory kolekciju, koja omogućava " +
-        "izradu personalizovanih prstenova sa uspomenama. " +
-        "U prsten je moguće ugraditi dlaku ljubimca."
+        "Preporučujemo Memory modele iz Steel Line kolekcije, " +
+        "namenjene čuvanju ličnih uspomena."
       );
     }
   }

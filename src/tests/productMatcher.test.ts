@@ -1,119 +1,123 @@
+import assert from "node:assert/strict";
+import { productCatalog, type CatalogProduct } from "../data/productCatalog.js";
 import { findMatchingProducts } from "../services/productMatcher.js";
 
-// const steelRegex = new RegExp(
-//   "(?:^|[^\\p{L}])čelika(?!\\p{L})",
-//   "u"
-// );
-
-// console.log("Steel regex:", steelRegex);
-
-// console.log(
-//   "Steel match:",
-//   steelRegex.test("tražim prsten od čelika, maslinovog drveta")
-// );
-
-const question = "Trazim prsten od celika, maslinovog drveta i ametista.";
-
-const matches = findMatchingProducts(question);
-
-console.table(
-  matches.map((match) => ({
-    product: match.product.name,
-    score: match.score,
-    matchedTerms: match.matchedTerms.join(", "),
-  })),
-);
-
-const bestMatch = matches[0];
-
-if (!bestMatch || bestMatch.product.id !== "demo-steel-002") {
-  throw new Error("Fail: Incorect best product match");
-}
-
-const expectedMaterials = ["nerđajući čelik", "maslina", "ametist"];
-
-const allMaterialsMatched = expectedMaterials.every((material) =>
-  bestMatch.matchedTerms.includes(material),
-);
-
-if (!allMaterialsMatched) {
-  throw new Error(
-    `FAIL: Expected materials ${expectedMaterials.join(", ")}, ` +
-      `received ${bestMatch.matchedTerms.join(", ")}`,
-  );
-}
-
-if (bestMatch.score !== 5) {
-  throw new Error(
-    `FAIL: Expected ranking score 5, received ${bestMatch.score}`,
-  );
-}
-
-console.log("PASS: Correct product selected");
-
-const steelMatches = findMatchingProducts(
+const matches = findMatchingProducts(
   "Tražim prsten od čelika, masline i ametista.",
+);
+
+assert.equal(matches.length, 1);
+assert.equal(matches[0]?.product.id, "demo-steel-002");
+console.log("PASS: All requested materials must match");
+
+assert.equal(matches[0]?.matchedTerms.length, 3);
+console.log("PASS: Correct matched materials");
+
+const steelMatches = findMatchingProducts("Želim Steel Line prsten.", {
+  collection: "Steel Line",
+});
+
+assert.equal(steelMatches.length, 3);
+console.log("PASS: Collection search without materials");
+
+const memoryMatches = findMatchingProducts("Želim Memory prsten.", {
+  collection: "Steel Line",
+  productFeatures: ["memory"],
+});
+
+assert.equal(memoryMatches.length, 1);
+assert.equal(memoryMatches[0]?.product.id, "demo-memory-001");
+console.log("PASS: Memory feature filtering");
+
+const withoutMemory = findMatchingProducts(
+  "Želim čelični prsten, ali ne Memory.",
   { collection: "Steel Line" },
 );
 
-if (
-  steelMatches.length !== 3 ||
-  steelMatches.some((match) => match.product.collection !== "Steel Line")
-) {
-  throw new Error("FAIL: Collection filtering");
-}
+assert.equal(withoutMemory.length, 2);
+console.log("PASS: Memory exclusion");
 
-console.log("PASS: Collection filtering");
-const memoryMatches = findMatchingProducts("Želim prsten sa dlakom ljubimca.", {
-  collection: "Memory",
+const withoutHair = findMatchingProducts(
+  "Želim čelični prsten bez dlake ljubimca.",
+);
+
+assert.equal(withoutHair.length, 2);
+console.log("PASS: Negative material filtering");
+
+const woodenRings = findMatchingProducts("Želim drveni prsten.");
+
+assert.ok(woodenRings.length > 0);
+console.log("PASS: Generic wood matching");
+
+const noMatches = findMatchingProducts("Želim prsten od amaranta i ametista.");
+
+assert.equal(noMatches.length, 0);
+console.log("PASS: No unrelated product recommendations");
+
+const variableProduct: CatalogProduct = {
+  id: "test-moderna",
+  name: "Bentwood prsten Moderna",
+  collection: "Bentwood",
+  productType: "ring",
+  productFeatures: ["epoxy"],
+  purposes: ["engagement", "personal", "gift"],
+  materials: ["prirodno drvo", "epoxy smola"],
+  features: [],
+  attributes: [
+    {
+      name: "Drvo",
+      options: ["Maslina", "Orah", "Ebony"],
+      isVariation: true,
+    },
+  ],
+  price: 5300,
+  currency: "RSD",
+  productUrl: null,
+  stockStatus: "instock",
+};
+
+const catalog = [...productCatalog, variableProduct];
+
+const selectableMatches = findMatchingProducts("Želim prsten od masline.", {
+  catalog,
+  collection: "Bentwood",
 });
 
-if (
-  memoryMatches.length !== 1 ||
-  memoryMatches[0]?.product.collection !== "Steel Line" ||
-  !memoryMatches[0]?.product.productFeatures?.includes("memory")
-) {
-  throw new Error("FAIL: Memory feature filtering");
-}
+assert.equal(selectableMatches[0]?.product.id, "test-moderna");
+console.log("PASS: Selectable wood matching");
 
-console.log("PASS: Memory feature filtering");
+const engagementMatches = findMatchingProducts("Želim verenički prsten.", {
+  catalog,
+  productType: "ring",
+  purposes: ["engagement"],
+});
 
-if (
-  !steelMatches.some((match) =>
-    match.product.productFeatures?.includes("memory"),
-  )
-) {
-  throw new Error("FAIL: Steel Line must include Memory products");
-}
+assert.equal(engagementMatches[0]?.product.id, "test-moderna");
+console.log("PASS: Moderna engagement priority");
 
-console.log("PASS: Steel Line includes Memory products");
-
-const withoutMemory = findMatchingProducts(
-  "Tražim prsten od čelika, ali bez dlake ljubimca.",
-  { excludedMaterials: ["dlaka ljubimca"] },
+const withoutOlive = findMatchingProducts(
+  "Želim drveni prsten, ali ne maslinu.",
+  { catalog },
 );
 
-if (
-  withoutMemory.length === 0 ||
-  withoutMemory.some((match) =>
-    match.product.materials.includes("dlaka ljubimca"),
-  )
-) {
-  throw new Error("FAIL: Excluded material filtering");
-}
+assert.ok(withoutOlive.some((match) => match.product.id === "test-moderna"));
+console.log("PASS: Optional rejected wood does not exclude product");
 
-console.log("PASS: Excluded material filtering");
+const weddingBands: CatalogProduct = {
+  ...variableProduct,
+  id: "test-wedding-bands",
+  name: "Bentwood burme",
+  productType: "wedding_bands",
+  purposes: ["wedding"],
+};
 
-const strongMatches = findMatchingProducts(
-  "Tražim prsten od celika, maslinovog drveta i ametista.",
-  { minScore: 2 },
-);
+const bandMatches = findMatchingProducts("Burme", {
+  catalog: [...catalog, weddingBands],
+  productType: "wedding_bands",
+});
 
-if (
-  strongMatches.length !== 1 ||
-  strongMatches[0]?.product.id !== "demo-steel-002"
-) {
-  throw new Error("FAIL: Minimum score filtering");
-}
+assert.equal(bandMatches.length, 1);
+assert.equal(bandMatches[0]?.product.id, "test-wedding-bands");
+console.log("PASS: Strict product type filtering");
 
-console.log("PASS: Minimum score filtering");
+console.log("\nResults: 12/12");

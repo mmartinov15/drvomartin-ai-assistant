@@ -1,3 +1,6 @@
+import { extractNegativePreferences } from "./negativePreferences.js";
+import { normalizeText } from "../utils/normalizeText.js";
+
 export function detectCollection(question: string): string | null {
   const normalized = question.toLowerCase().normalize("NFC");
 
@@ -19,13 +22,25 @@ export function detectCollection(question: string): string | null {
 }
 
 export function rejectsMemory(question: string): boolean {
-  const normalized = question.toLowerCase().normalize("NFC");
+  const preferences = extractNegativePreferences(question);
 
-  const rejectionPatterns = [
-    /\bne želim\b.*\b(dlak\w*|kos(?:a|e|i|u|om)|uspomen\w*)/u,
-    /\bne bih\b.*\b(dlak\w*|kos(?:a|e|i|u|om)|uspomen\w*)/u,
-    /\bbez\b\s+(dlak\w*|kos(?:a|e|i|u|om)|uspomen\w*)/u,
-  ];
+  if (preferences.excludedFeatures.includes("memory")) {
+    return true;
+  }
 
-  return rejectionPatterns.some((pattern) => pattern.test(normalized));
+  const normalized = normalizeText(question);
+
+  const positiveMemoryRequest =
+    /\b(?:zelim|trazim|hocu)\s+memory\b/u.test(normalized) ||
+    /\b(?:zelim|trazim|hocu)\b[^.!?]*?\bsa\s+(?:decjom\s+)?kosom\b/u.test(
+      normalized,
+    );
+
+  if (positiveMemoryRequest) {
+    return false;
+  }
+
+  return /\b(?:ne zelim|ne bih|necu)\s+(?:\w+\s+){0,5}(?:dlak\w*|kos(?:a|e|i|u|om))\b/u.test(
+    normalized,
+  );
 }

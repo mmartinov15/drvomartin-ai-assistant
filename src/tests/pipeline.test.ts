@@ -1,152 +1,281 @@
+import assert from "node:assert/strict";
 import { processCustomerQuestion } from "../services/pipeline.js";
+import { productCatalog, type CatalogProduct } from "../data/productCatalog.js";
+import type { Classification } from "../schemas/classification.js";
 
-const testCases = [
+interface PipelineTestCase {
+  question: string;
+  expectedCollections: Classification["collection"][];
+  expectedIntent: Classification["intent"];
+  expectedFeatures?: Classification["productFeatures"];
+  excludedFeatures?: Classification["productFeatures"];
+}
+
+const testCases: PipelineTestCase[] = [
   {
     question: "Želim prsten sa dlakom svog psa.",
-    expectedCollection: "Memory",
+    expectedCollections: ["Steel Line"],
     expectedIntent: "product_recommendation",
+    expectedFeatures: ["memory"],
   },
   {
     question: "Tražim prsten od čelika i drveta.",
-    expectedCollection: "Steel Line",
+    expectedCollections: ["Steel Line"],
     expectedIntent: "product_recommendation",
   },
   {
     question: "Želim prsten od savijenog drveta.",
-    expectedCollection: "Bentwood",
+    expectedCollections: ["Bentwood"],
     expectedIntent: "product_recommendation",
   },
   {
     question: "Ne želim prsten sa dlakom psa. Tražim običan drveni prsten.",
-    expectedCollection: "Other",
+    expectedCollections: ["Other", "Bentwood"],
     expectedIntent: "product_recommendation",
+    excludedFeatures: ["memory"],
   },
 ];
 
 async function runTests() {
   let passed = 0;
+  let failed = 0;
 
-  for (const testCase of testCases) {
-    console.log("\nQuestion:", testCase.question);
+  async function runCase(name: string, test: () => Promise<void>) {
+    console.log(`\n========== ${name} ==========`);
 
     try {
+      await test();
+
+      passed++;
+      console.log("PASS:", name);
+    } catch (error) {
+      failed++;
+      console.error("FAIL:", name);
+      console.error(error);
+    }
+  }
+
+  // 1–4. Classification and response tests.
+  for (const testCase of testCases) {
+    await runCase(testCase.question, async () => {
       const result = await processCustomerQuestion(testCase.question);
 
       console.log("Classification:", result.classification);
       console.log("Reply:", result.reply);
 
-      const collectionCorrect =
-        result.classification.collection === testCase.expectedCollection;
+      console.table(
+        result.matchedProducts.map((match) => ({
+          product: match.product.name,
+          score: match.score,
+          matchedTerms: match.matchedTerms.join(", "),
+        })),
+      );
 
-      const intentCorrect =
-        result.classification.intent === testCase.expectedIntent;
+      assert.ok(
+        testCase.expectedCollections.includes(result.classification.collection),
+        `Expected collection: ${testCase.expectedCollections.join(" or ")}`,
+      );
 
-      const replyValid = result.reply.trim().length > 0;
+      assert.equal(result.classification.intent, testCase.expectedIntent);
 
-      const rejectsMemory = /ne želim.*dlakom/iu.test(testCase.question);
+      assert.ok(result.reply.trim().length > 0, "Response must not be empty");
 
-      const respectsRejection =
-        !rejectsMemory || !/\bmemory\b/iu.test(result.reply);
-
-      const success =
-        collectionCorrect && intentCorrect && replyValid && respectsRejection;
-
-      console.log(success ? "PASS" : "FAIL");
-
-      if (!success) {
-        console.log("Expected collection:", testCase.expectedCollection);
-        console.log("Expected intent:", testCase.expectedIntent);
+      for (const feature of testCase.expectedFeatures ?? []) {
+        assert.ok(
+          result.classification.productFeatures.includes(feature),
+          `Missing expected feature: ${feature}`,
+        );
       }
 
-      if (success) passed++;
-    } catch (error) {
-      console.error("FAIL:", error);
-    }
+      for (const feature of testCase.excludedFeatures ?? []) {
+        assert.ok(
+          !result.classification.productFeatures.includes(feature),
+          `Excluded feature returned: ${feature}`,
+        );
+
+        assert.ok(
+          result.matchedProducts.every(
+            (match) => !match.product.productFeatures?.includes(feature),
+          ),
+          `Product contains excluded feature: ${feature}`,
+        );
+      }
+
+      if (testCase.excludedFeatures?.includes("memory")) {
+        assert.ok(
+          !/\bmemory\b/iu.test(result.reply),
+          "Response mentions rejected Memory models",
+        );
+      }
+    });
   }
 
-  console.log(`\nResults: ${passed}/${testCases.length}`);
+  // 5. Catalog matching.
+  await runCase("Pipeline catalog matching", async () => {
+    const result = await processCustomerQuestion(
+      "Tražim Steel Line prsten od čelika, masline i ametista.",
+    );
 
-  if (passed !== testCases.length) {
+    console.log("Classification:", result.classification);
+    console.log("Reply:", result.reply);
+
+    console.table(
+      result.matchedProducts.map((match) => ({
+        product: match.product.name,
+        score: match.score,
+        matchedTerms: match.matchedTerms.join(", "),
+      })),
+    );
+
+    assert.equal(result.classification.collection, "Steel Line");
+
+    assert.ok(
+      result.matchedProducts.length > 0,
+      "Expected at least one matching product",
+    );
+
+    const bestProduct = result.matchedProducts[0];
+
+    assert.equal(
+      bestProduct?.product.id,
+      "demo-steel-002",
+      "Incorrect best matching product",
+    );
+
+    assert.ok(
+      ["nerđajući čelik", "maslina", "ametist"].every((material) =>
+        bestProduct?.matchedTerms.includes(material),
+      ),
+      "Not all requested materials matched",
+    );
+  });
+
+  // 6. Memory rejection filtering.
+  await runCase("Memory rejection filtering", async () => {
+    const result = await processCustomerQuestion(
+      "Ne želim prsten sa dlakom psa. Tražim običan drveni prsten.",
+    );
+
+    console.log("Classification:", result.classification);
+
+    assert.ok(
+      result.matchedProducts.length > 0,
+      "Expected non-Memory product recommendations",
+    );
+
+    assert.ok(
+      result.matchedProducts.every(
+        (match) =>
+          match.product.collection !== "Memory" &&
+          !match.product.productFeatures?.includes("memory"),
+      ),
+      "Memory product recommended despite rejection",
+    );
+  });
+
+  // 7. Specific material exclusion.
+  await runCase("Specific material exclusion", async () => {
+    const childHairProduct: CatalogProduct = {
+      id: "test-memory-child-hair",
+      name: "Memory prsten sa dečjom kosom",
+      collection: "Steel Line",
+      productType: "ring",
+      productFeatures: ["memory"],
+      purposes: ["memory", "personal", "gift"],
+      materials: ["nerđajući čelik", "dečja kosa"],
+      features: ["personalizacija"],
+      price: 7000,
+      currency: "RSD",
+      productUrl: null,
+      stockStatus: "instock",
+    };
+
+    const result = await processCustomerQuestion(
+      "Želim Memory prsten sa dečjom kosom, ali bez dlake ljubimca.",
+      {
+        catalog: [...productCatalog, childHairProduct],
+      },
+    );
+
+    console.log("Classification:", result.classification);
+    console.log("Reply:", result.reply);
+
+    console.table(
+      result.matchedProducts.map((match) => ({
+        product: match.product.name,
+        score: match.score,
+        matchedTerms: match.matchedTerms.join(", "),
+      })),
+    );
+
+    assert.ok(
+      result.classification.productFeatures.includes("memory"),
+      "Memory feature must remain active",
+    );
+
+    assert.ok(
+      result.matchedProducts.length > 0,
+      "Expected a Memory product without pet hair",
+    );
+
+    assert.equal(
+      result.matchedProducts[0]?.product.id,
+      "test-memory-child-hair",
+      "Incorrect Memory product selected",
+    );
+
+    assert.ok(
+      result.matchedProducts.every(
+        (match) => !match.product.materials.includes("dlaka ljubimca"),
+      ),
+      "Product with excluded material was returned",
+    );
+  });
+
+  // 8. No-match response safety.
+  await runCase("No-match response safety", async () => {
+    const result = await processCustomerQuestion(
+      "Želim prsten sa dečjom kosom.",
+      { catalog: [] },
+    );
+
+    console.log("Classification:", result.classification);
+    console.log("Reply:", result.reply);
+
+    assert.equal(
+      result.matchedProducts.length,
+      0,
+      "Expected no matching products",
+    );
+
+    assert.ok(
+      result.reply.includes("Nisam pronašao proizvod"),
+      "Expected a no-match response",
+    );
+
+    assert.ok(
+      !result.reply.includes("7.000 RSD"),
+      "Response must not contain an unverified price",
+    );
+
+    assert.ok(
+      !result.reply.includes("demo-"),
+      "Response must not expose internal product IDs",
+    );
+  });
+
+  // Final results.
+  console.log("\n========== FINAL RESULTS ==========");
+  console.log(`Passed: ${passed}`);
+  console.log(`Failed: ${failed}`);
+  console.log(`Results: ${passed}/${passed + failed}`);
+
+  if (failed > 0) {
     process.exitCode = 1;
   }
 }
 
 runTests().catch((error: unknown) => {
-  console.error(error);
+  console.error("Unexpected test error:", error);
   process.exitCode = 1;
 });
-
-const catalogResult = await processCustomerQuestion(
-  "Tražim Steel Line prsten od čelika, masline i ametista.",
-);
-
-console.table(
-  catalogResult.matchedProducts.map((match) => ({
-    product: match.product.name,
-    score: match.score,
-  })),
-);
-
-const bestProduct = catalogResult.matchedProducts[0];
-
-if (
-  !bestProduct ||
-  bestProduct.product.id !== "demo-steel-002" ||
-  bestProduct.score !== 5 ||
-  !["nerđajući čelik", "maslina", "ametist"].every((material) =>
-    bestProduct.matchedTerms.includes(material),
-  )
-) {
-  throw new Error("FAIL: Pipeline did not select the expected catalog product");
-}
-
-console.log("PASS: Pipeline catalog matching");
-
-const negativePreferenceResult = await processCustomerQuestion(
-  "Ne želim prsten sa dlakom psa. Tražim običan drveni prsten.",
-);
-
-if (
-  negativePreferenceResult.matchedProducts.some(
-    (match) =>
-      match.product.collection === "Memory" ||
-      match.product.productFeatures?.includes("memory") === true,
-  )
-) {
-  throw new Error("FAIL: Memory product recommended despite rejection");
-}
-
-console.log("PASS: Memory rejection filtering");
-
-const materialExclusionResult = await processCustomerQuestion(
-  "Želim Memory prsten sa kosom, ali bez dlake ljubimca.",
-);
-
-const containsPetHair = materialExclusionResult.matchedProducts.some((match) =>
-  match.product.materials.includes("dlaka ljubimca"),
-);
-
-if (containsPetHair) {
-  throw new Error("FAIL: Product with excluded material was returned");
-}
-
-console.log("PASS: Specific material exclusion");
-
-const noMatchResult = await processCustomerQuestion(
-  "Želim prsten sa dečjom kosom.",
-  { catalog: [] },
-);
-
-if (noMatchResult.matchedProducts.length !== 0) {
-  throw new Error("FAIL: Expected no matching products");
-}
-
-if (
-  !noMatchResult.reply.includes("Nisam pronašao proizvod") ||
-  noMatchResult.reply.includes("7.000 RSD") ||
-  noMatchResult.reply.includes("demo-")
-) {
-  throw new Error("FAIL: Invalid no-match response");
-}
-
-console.log("PASS: No-match response safety");

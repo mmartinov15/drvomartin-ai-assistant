@@ -37,6 +37,30 @@ const testCases = [
     expectedMaterials: [],
     expectedFeatures: [],
   },
+  {
+    question: "Želim čelični prsten, ali ne Memory.",
+    expectedCollections: ["Memory"],
+    expectedMaterials: [],
+    expectedFeatures: ["memory"],
+  },
+  {
+    question: "Ne želim prsten sa ličnim uspomenama.",
+    expectedCollections: ["Memory"],
+    expectedMaterials: [],
+    expectedFeatures: ["memory"],
+  },
+  {
+    question: "Želim Memory prsten bez dlake ljubimca.",
+    expectedCollections: [],
+    expectedMaterials: ["dlaka ljubimca"],
+    expectedFeatures: [],
+  },
+  {
+    question: "Zelim celicni prsten, ali ne Memory.",
+    expectedCollections: ["Memory"],
+    expectedMaterials: [],
+    expectedFeatures: ["memory"],
+  },
 ];
 
 for (const testCase of testCases) {

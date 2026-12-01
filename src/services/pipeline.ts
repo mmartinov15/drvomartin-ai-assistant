@@ -3,16 +3,22 @@ import { generateResponse } from "./responseGenerator.js";
 import type { Classification } from "../schemas/classification.js";
 import { getTemplateResponse } from "./responseTemplates.js";
 import { extractNegativePreferences } from "./negativePreferences.js";
-import { detectCollection, rejectsMemory } from "./productRules.js";
+import { rejectsMemory } from "./productRules.js";
 
 import { findMatchingProducts, type ProductMatch } from "./productMatcher.js";
+
 import { buildProductRecommendationResponse } from "./productRecommendationResponse.js";
 
-import type { CollectionName, CatalogProduct } from "../data/productCatalog.js";
+import type {
+  CollectionName,
+  CatalogProduct,
+  ProductFeature,
+} from "../data/productCatalog.js";
 
 export interface PipelineOptions {
   catalog?: CatalogProduct[];
 }
+
 export interface PipelineResult {
   question: string;
   classification: Classification;
@@ -30,89 +36,125 @@ export async function processCustomerQuestion(
     throw new Error("Customer question cannot be empty");
   }
 
-  // Step 1: Classify customer intent and collection.
+  // Step 1: Classify customer request.
   const classification = await classifyQuestion(normalizedQuestion);
 
-  // Step 2: Find matching catalog products.
-  const supportedCollections: CollectionName[] = [
-    "Memory",
-    "Steel Line",
-    "Bentwood",
-  ];
-
-  const ruleBasedCollection = detectCollection(normalizedQuestion);
-
-  const collection =
-    ruleBasedCollection === "Memory" && !rejectsMemory(normalizedQuestion)
-      ? "Memory"
-      : supportedCollections.find((name) => name === classification.collection);
-
+  // Step 2: Extract negative preferences.
   const negativePreferences = extractNegativePreferences(normalizedQuestion);
 
-  const excludesMemory =
-    rejectsMemory(normalizedQuestion) ||
-    negativePreferences.excludedFeatures.includes("memory");
+  const excludedFeatures = new Set<ProductFeature>(
+    negativePreferences.excludedFeatures,
+  );
 
-  const effectiveCollection =
-    collection === "Memory" && excludesMemory ? undefined : collection;
+  if (rejectsMemory(normalizedQuestion)) {
+    excludedFeatures.add("memory");
+  }
 
-  const matchedProducts = findMatchingProducts(normalizedQuestion, {
-    ...(effectiveCollection ? { collection: effectiveCollection } : {}),
+  // Step 3: Normalize classification.
+  const requiredFeatures = new Set<ProductFeature>(
+    classification.productFeatures,
+  );
 
-    ...(options.catalog !== undefined ? { catalog: options.catalog } : {}),
+  if (classification.collection === "Memory") {
+    requiredFeatures.add("memory");
+  }
 
-    excludedMaterials: negativePreferences.excludedMaterials,
-  }).filter((match) => {
-    const product = match.product;
+  for (const feature of excludedFeatures) {
+    requiredFeatures.delete(feature);
+  }
 
-    const isMemoryProduct =
-      product.productFeatures?.includes("memory") === true ||
-      product.collection === "Memory";
+  let collection: CollectionName | undefined;
 
-    if (excludesMemory && isMemoryProduct) {
-      return false;
-    }
+  if (
+    classification.collection === "Steel Line" ||
+    classification.collection === "Bentwood"
+  ) {
+    collection = classification.collection;
+  }
 
-    if (negativePreferences.excludedCollections.includes(product.collection)) {
-      return false;
-    }
+  if (requiredFeatures.has("memory")) {
+    collection = "Steel Line";
+  }
 
-    const hasExcludedFeature =
-      product.productFeatures?.some((feature) =>
-        negativePreferences.excludedFeatures.includes(feature),
-      ) ?? false;
+  if (requiredFeatures.has("crystal")) {
+    collection = "Steel Line";
+  }
 
-    return !hasExcludedFeature;
-  });
+  if (
+    classification.collection === "Memory" &&
+    excludedFeatures.has("memory")
+  ) {
+    collection = undefined;
+  }
 
-  // Step 3: Generate the customer-facing response.
+  const effectiveClassification: Classification = {
+    ...classification,
+    collection:
+      collection === "Steel Line" || collection === "Bentwood"
+        ? collection
+        : "Other",
+    productFeatures: [...requiredFeatures],
+    purposes: classification.purposes.filter(
+      (purpose) => purpose !== "memory" || !excludedFeatures.has("memory"),
+    ),
+  };
+
+  // Step 4: Search catalog using structured criteria.
+  const matchedProducts =
+    effectiveClassification.intent === "product_recommendation"
+      ? findMatchingProducts(normalizedQuestion, {
+          ...(collection ? { collection } : {}),
+
+          ...(effectiveClassification.productType
+            ? {
+                productType: effectiveClassification.productType,
+              }
+            : {}),
+
+          productFeatures: effectiveClassification.productFeatures,
+
+          purposes: effectiveClassification.purposes,
+
+          excludedCollections: negativePreferences.excludedCollections,
+
+          excludedMaterials: negativePreferences.excludedMaterials,
+
+          excludedFeatures: [...excludedFeatures],
+
+          ...(options.catalog !== undefined
+            ? { catalog: options.catalog }
+            : {}),
+        })
+      : [];
+
+  // Step 5: Generate customer-facing response.
   const isRealCatalogRecommendation =
-    classification.intent === "product_recommendation" &&
+    effectiveClassification.intent === "product_recommendation" &&
     options.catalog !== undefined;
 
-  const productReply = isRealCatalogRecommendation
-    ? buildProductRecommendationResponse(matchedProducts)
-    : null;
+  const productReply =
+    isRealCatalogRecommendation && matchedProducts.length > 0
+      ? buildProductRecommendationResponse(matchedProducts)
+      : null;
 
   const noMatchReply =
     isRealCatalogRecommendation && matchedProducts.length === 0
-      ? "Nisam pronašao proizvod koji odgovara vašem zahtevu " +
-        "među trenutno dostupnim proizvodima u katalogu. " +
-        "Možete li mi reći koji materijal ili vrstu prstena želite?"
+      ? "Nisam pronašao proizvod koji odgovara svim vašim kriterijumima. " +
+        "Da li biste razmotrili drugi materijal ili stil?"
       : null;
 
-  const templateReply = getTemplateResponse(classification);
+  const templateReply = getTemplateResponse(effectiveClassification);
 
   const reply =
     productReply ??
     noMatchReply ??
     templateReply ??
-    (await generateResponse(normalizedQuestion, classification));
+    (await generateResponse(normalizedQuestion, effectiveClassification));
 
-  // Step 4: Return the structured result.
+  // Step 6: Return structured result.
   return {
     question: normalizedQuestion,
-    classification,
+    classification: effectiveClassification,
     reply,
     matchedProducts,
   };

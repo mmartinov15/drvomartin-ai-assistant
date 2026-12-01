@@ -7,32 +7,55 @@ export interface ProductCollection {
 
 export const productCollections: ProductCollection[] = [
   {
-    name: "Memory",
-    description: "Personalizovano prstenje koje čuva uspomene.",
-    materials: ["nerđajući čelik", "drvo", "epoxy smola"],
+    name: "Steel Line",
+    description: "Prstenje i burme sa osnovom od nerđajućeg čelika.",
+    materials: [
+      "nerđajući čelik",
+      "prirodno drvo",
+      "kristali",
+      "poludrago kamenje",
+    ],
     features: [
-      "Mogućnost ugradnje kose",
-      "Mogućnost ugradnje dlake ljubimca",
-      "Mogućnost ugradnje peska",
-      "Mogućnost ugradnje sitnih uspomena",
+      "Metalna osnova",
+      "Modeli sa prirodnim drvetom",
+      "Modeli sa kristalima i poludragim kamenjem",
+      "Memory modeli sa ličnim uspomenama",
     ],
   },
   {
-    name: "Steel Line",
-    description: "Elegantno i moderno prstenje od nerđajućeg čelika i drveta.",
-    materials: ["nerđajući čelik", "drvo"],
-    features: ["Metalna osnova", "Drveni detalji", "različite vrste drveta"],
-  },
-  {
     name: "Bentwood",
-    description: "Rucno izradjeno prstenje od savijenog drveta.",
-    materials: ["drvo"],
-    features: ["Rucno izradjeno", "Savijeno drvo", "Razlicite vrste drveta"],
+    description: "Ručno izrađeno prstenje i burme od savijenih slojeva drveta.",
+    materials: ["prirodno drvo"],
+    features: [
+      "Ručna izrada",
+      "Standardni modeli",
+      "Modeli sa epoxy smolom",
+      "Modeli sa metalnom žicom",
+      "Geometrijski modeli",
+      "Različite vrste drveta",
+    ],
   },
 ];
 
+export const memoryProductContext = {
+  name: "Memory",
+  collection: "Steel Line",
+  description:
+    "Personalizovani modeli prstenja i burmi koji čuvaju lične uspomene.",
+  features: [
+    "Mogućnost ugradnje kose",
+    "Mogućnost ugradnje dlake ljubimca",
+    "Mogućnost ugradnje peska",
+    "Mogućnost ugradnje perja",
+  ],
+};
+
 export function getCollection(name: string): ProductCollection | null {
+  const collectionName = name === "Memory" ? "Steel Line" : name;
+
   return (
-    productCollections.find((collection) => collection.name === name) ?? null
+    productCollections.find(
+      (collection) => collection.name === collectionName,
+    ) ?? null
   );
 }

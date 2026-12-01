@@ -5,8 +5,11 @@ const question = "Želim prsten sa dlakom svog psa.";
 
 const classification: Classification = {
   intent: "product_recommendation",
-  collection: "Memory",
-  confidence: 0.95,
+  collection: "Steel Line",
+  productType: "ring",
+  productFeatures: ["memory"],
+  purposes: ["memory"],
+  confidence: 0.9,
 };
 
 async function runTest() {

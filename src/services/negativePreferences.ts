@@ -22,7 +22,12 @@ export function extractNegativePreferences(
   };
 
   // Detect explicit collection rejection.
-  if (/\b(?:ne zelim|ne bih|necu|bez)\s+memory\b/u.test(normalized)) {
+  if (
+    /\b(?:ne zelim|ne bih|necu|bez|ali ne)\s+memory\b/u.test(normalized) ||
+    /\b(?:ne zelim|ne bih|necu|bez|ali ne)\s+(?:\w+\s+){0,4}uspomen\w*/u.test(
+      normalized,
+    )
+  ) {
     result.excludedCollections.push("Memory");
     result.excludedFeatures.push("memory");
   }

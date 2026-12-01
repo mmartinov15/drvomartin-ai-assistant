@@ -1,6 +1,16 @@
-import { productCatalog, type CatalogProduct } from "../data/productCatalog.js";
+import {
+  productCatalog,
+  type CatalogProduct,
+  type CollectionName,
+  type ProductType,
+  type ProductFeature,
+  type ProductPurpose,
+} from "../data/productCatalog.js";
 
-import type { CollectionName } from "../data/productCatalog.js";
+import { extractMaterials } from "./materialExtractor.js";
+import { extractNegativePreferences } from "./negativePreferences.js";
+import { getProductMaterials } from "./productMaterials.js";
+import { normalizeText } from "../utils/normalizeText.js";
 
 export interface ProductMatch {
   product: CatalogProduct;
@@ -10,160 +20,224 @@ export interface ProductMatch {
 
 export interface ProductSearchOptions {
   collection?: CollectionName;
+  productType?: ProductType;
+  productFeatures?: ProductFeature[];
+  purposes?: ProductPurpose[];
+  excludedCollections?: string[];
   excludedMaterials?: string[];
+  excludedFeatures?: ProductFeature[];
   minScore?: number;
   catalog?: CatalogProduct[];
 }
 
-const materialKeywords: Record<string, string[]> = {
-  "nerđajući čelik": [
-    "čelik",
-    "čelika",
-    "čeliku",
-    "čelikom",
-    "čelični",
-    "čeličnog",
-    "nerđajući čelik",
-  ],
-  maslina: ["maslina", "masline", "maslinovo", "maslinovog"],
-  ametist: ["ametist", "ametista"],
-  ebony: ["ebony", "ebanovina"],
-  tirkiz: ["tirkiz", "tirkiza"],
-  "dlaka ljubimca": ["dlaka", "dlakom", "dlaku"],
-  "prirodno drvo": ["drvo", "drveta", "drveni", "drvenog"],
+function getProductType(product: CatalogProduct): ProductType {
+  if (product.productType) {
+    return product.productType;
+  }
 
-  "dečja kosa": [
-    "dečja kosa",
-    "dečjom kosom",
-    "dečje kose",
-    "decija kosa",
-    "decijom kosom",
-    "kosa deteta",
-    "kosom deteta",
-  ],
-  amarant: ["amarant", "amaranta", "amarantom"],
-  tikovina: ["tikovina", "tikovine", "tikovinom", "tikovog"],
-};
+  const name = normalizeText(product.name);
 
-function normalizeText(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/đ/g, "dj")
-    .normalize("NFC");
+  if (/\bmerac\b/u.test(name)) {
+    return "ring_sizer";
+  }
+
+  if (/\bkutijic\w*/u.test(name)) {
+    return "ring_box";
+  }
+
+  if (/\bburm\w*/u.test(name)) {
+    return "wedding_bands";
+  }
+
+  return "ring";
 }
 
-function matchesKeyword(question: string, keyword: string): boolean {
-  const variants = materialKeywords[keyword] ?? [keyword];
+function getProductFeatures(product: CatalogProduct): ProductFeature[] {
+  const features = new Set<ProductFeature>(product.productFeatures ?? []);
 
-  return variants.some((variant) => {
-    const normalizedVariant = normalizeText(variant);
+  if (product.collection === "Memory") {
+    features.add("memory");
+  }
 
-    const escaped = normalizedVariant.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-    const pattern = `(?:^|[^\\p{L}])${escaped}(?!\\p{L})`;
-
-    return new RegExp(pattern, "u").test(question);
-  });
+  return [...features];
 }
 
-function getProductTypeScore(question: string, productName: string): number {
-  const normalizedQuestion = normalizeText(question);
-  const normalizedName = normalizeText(productName);
+function detectRequestedProductType(question: string): ProductType | undefined {
+  const normalized = normalizeText(question);
 
-  const mentionsWeddingBands = /\bburm[a-z]*\b/u.test(normalizedQuestion);
+  if (/\bmerac\b/u.test(normalized)) {
+    return "ring_sizer";
+  }
 
-  const rejectsWeddingBands = /\b(?:ne zelim|necu|bez)\s+burm[a-z]*\b/u.test(
-    normalizedQuestion,
+  if (/\bkutijic\w*/u.test(normalized)) {
+    return "ring_box";
+  }
+
+  const rejectsWeddingBands = /\b(?:ne zelim|necu|bez|ali ne)\s+burm\w*/u.test(
+    normalized,
   );
 
-  const wantsWeddingBands = mentionsWeddingBands && !rejectsWeddingBands;
-
-  const wantsSingleRing =
-    rejectsWeddingBands ||
-    (/\bprsten[a-z]*\b/u.test(normalizedQuestion) && !wantsWeddingBands);
-
-  const isWeddingBands = /\bburm[a-z]*\b/u.test(normalizedName);
-
-  if (rejectsWeddingBands && isWeddingBands) {
-    return -100;
+  if (rejectsWeddingBands) {
+    return "ring";
   }
 
-  if (wantsWeddingBands) {
-    return isWeddingBands ? 2 : -2;
+  if (/\bburm\w*/u.test(normalized)) {
+    return "wedding_bands";
   }
 
-  if (wantsSingleRing) {
-    return isWeddingBands ? -2 : 2;
+  if (/\bprsten\w*/u.test(normalized)) {
+    return "ring";
   }
 
-  return 0;
+  return undefined;
 }
 
 export function findMatchingProducts(
   question: string,
   options: ProductSearchOptions = {},
 ): ProductMatch[] {
-  const normalizedQuestion = normalizeText(question);
+  const catalog = options.catalog ?? productCatalog;
+  const preferences = extractNegativePreferences(question);
+
+  const excludedMaterials = new Set(
+    [
+      ...preferences.excludedMaterials,
+      ...(options.excludedMaterials ?? []),
+    ].map(normalizeText),
+  );
+
+  const excludedCollections = new Set([
+    ...preferences.excludedCollections,
+    ...(options.excludedCollections ?? []),
+  ]);
+
+  const excludedFeatures = new Set<ProductFeature>([
+    ...preferences.excludedFeatures,
+    ...(options.excludedFeatures ?? []),
+  ]);
+
+  const requiredFeatures = new Set<ProductFeature>(
+    options.productFeatures ?? [],
+  );
+
+  if (options.collection === "Memory") {
+    requiredFeatures.add("memory");
+  }
+
+  const requestedCollection =
+    options.collection === "Memory" ? "Steel Line" : options.collection;
+
+  const requestedType =
+    options.productType ?? detectRequestedProductType(question);
+
+  const requestedMaterials = extractMaterials(question)
+    .filter((material) => !excludedMaterials.has(normalizeText(material.name)))
+    .map((material) => material.name);
+
   const results: ProductMatch[] = [];
 
-  const catalog = options.catalog ?? productCatalog;
-
   for (const product of catalog) {
-    const normalizedQuestion = normalizeText(question);
+    const productType = getProductType(product);
+    const productFeatures = getProductFeatures(product);
 
-    const rejectsWeddingBands = /\b(?:ne zelim|necu|bez)\s+burm[a-z]*\b/u.test(
-      normalizedQuestion,
-    );
+    const collection =
+      product.collection === "Memory" ? "Steel Line" : product.collection;
 
+    // 1. Required product type.
+    if (requestedType && productType !== requestedType) {
+      continue;
+    }
+
+    // 2. Required collection.
+    if (requestedCollection && requestedCollection !== collection) {
+      continue;
+    }
+
+    // 3. Excluded collections.
+    if (excludedCollections.has(collection)) {
+      continue;
+    }
+
+    // 4. Required product features.
     if (
-      rejectsWeddingBands &&
-      /\bburm[a-z]*\b/u.test(normalizeText(product.name))
+      [...requiredFeatures].some(
+        (feature) => !productFeatures.includes(feature),
+      )
     ) {
       continue;
     }
 
-    // Filter by collection when explicitly provided.
-    // Support legacy Memory classification during migration.
-    const isMemoryProduct =
-      product.productFeatures?.includes("memory") === true ||
-      product.collection === "Memory";
-
-    if (options.collection === "Memory") {
-      if (!isMemoryProduct) {
-        continue;
-      }
-    } else if (
-      options.collection &&
-      product.collection !== options.collection
-    ) {
+    // 5. Excluded product features.
+    if (productFeatures.some((feature) => excludedFeatures.has(feature))) {
       continue;
     }
 
-    // Exclude products containing rejected materials.
-    const hasExcludedMaterial =
-      options.excludedMaterials?.some((excluded) =>
-        product.materials.some(
-          (material) => normalizeText(material) === normalizeText(excluded),
-        ),
-      ) ?? false;
+    // 6. Fixed and selectable materials.
+    const materials = getProductMaterials(product);
+
+    const hasExcludedMaterial = materials.fixed.some((material) =>
+      excludedMaterials.has(normalizeText(material)),
+    );
 
     if (hasExcludedMaterial) {
       continue;
     }
 
-    const matchedTerms = product.materials.filter((material) =>
-      matchesKeyword(normalizedQuestion, material),
+    const searchableMaterials = new Set(
+      materials.searchable
+        .map(normalizeText)
+        .filter((material) => !excludedMaterials.has(material)),
     );
 
-    const materialScore = matchedTerms.length;
+    const matchedTerms = requestedMaterials.filter((material) =>
+      searchableMaterials.has(normalizeText(material)),
+    );
 
-    if (materialScore < (options.minScore ?? 1)) {
+    // 7. Required material matching.
+    if (matchedTerms.length !== requestedMaterials.length) {
       continue;
     }
 
-    const score = materialScore + getProductTypeScore(question, product.name);
+    if (matchedTerms.length < (options.minScore ?? 0)) {
+      continue;
+    }
+
+    // 8. Ranking.
+    let score = matchedTerms.length * 10;
+
+    if (requestedType === productType) {
+      score += 5;
+    }
+
+    if (requestedCollection === collection) {
+      score += 5;
+    }
+
+    score += requiredFeatures.size * 5;
+
+    for (const purpose of options.purposes ?? []) {
+      if (product.purposes?.includes(purpose)) {
+        score += 3;
+      }
+    }
+
+    // Moderna priority for engagement rings.
+    if (
+      options.purposes?.includes("engagement") &&
+      productType === "ring" &&
+      /\bmoderna\b/u.test(normalizeText(product.name))
+    ) {
+      score += 10;
+    }
+
+    // Stock availability.
+    if (product.stockStatus === "instock") {
+      score += 3;
+    }
+
+    if (product.stockStatus === "outofstock") {
+      score -= 10;
+    }
 
     results.push({
       product,
