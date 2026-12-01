@@ -105,6 +105,25 @@ const categoryRules: Record<string, CategoryRule> = {
   },
 };
 
+const geometryModelNames = [
+  "oblutak",
+  "oblutak 2",
+  "piramida",
+  "piramida 2",
+  "kocka",
+  "geometrijska elegancija",
+];
+
+function isGeometryModel(productName: string): boolean {
+  const normalized = normalize(productName);
+
+  return geometryModelNames.some((model) => {
+    const pattern = new RegExp(`(?:^|[^a-z0-9])${model}(?![a-z0-9])`, "u");
+
+    return pattern.test(normalized);
+  });
+}
+
 function normalize(value: string): string {
   return value
     .toLowerCase()
@@ -166,6 +185,14 @@ export function mapWooCategories(
     productType === "wedding_bands"
   ) {
     collection = "Bentwood";
+  }
+
+  if (
+    collection === "Bentwood" &&
+    productType === "ring" &&
+    isGeometryModel(productName)
+  ) {
+    productFeatures.add("geometry");
   }
 
   if (productFeatures.size === 0 && collection !== "Other") {

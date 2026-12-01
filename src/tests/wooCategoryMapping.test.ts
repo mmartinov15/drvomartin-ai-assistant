@@ -72,6 +72,42 @@ const cases = [
     productType: "other",
     features: [],
   },
+
+  {
+    name: "Prsten Oblutak",
+    slugs: ["prstenje", "bentwood-prstenje"],
+    collection: "Bentwood",
+    productType: "ring",
+    features: ["geometry"],
+  },
+  {
+    name: "Prsten Piramida 2",
+    slugs: ["prstenje"],
+    collection: "Bentwood",
+    productType: "ring",
+    features: ["geometry"],
+  },
+  {
+    name: "Prsten Kocka",
+    slugs: ["prstenje"],
+    collection: "Bentwood",
+    productType: "ring",
+    features: ["geometry"],
+  },
+  {
+    name: "Geometrijska elegancija",
+    slugs: ["prstenje"],
+    collection: "Bentwood",
+    productType: "ring",
+    features: ["geometry"],
+  },
+  {
+    name: "Prsten Tirkiz 2",
+    slugs: ["prstenje", "bentwood-epoxy"],
+    collection: "Bentwood",
+    productType: "ring",
+    features: ["epoxy"],
+  },
 ];
 
 for (const testCase of cases) {

@@ -115,6 +115,15 @@ export function mapWooProduct(product: WooProduct): CatalogProduct | null {
     }
   }
 
+  // Genuine crystals are exclusive to Steel Line.
+  if (mapping.collection !== "Steel Line") {
+    for (const material of materialDictionary) {
+      if (material.type === "crystal") {
+        materials.delete(material.name);
+      }
+    }
+  }
+
   const stockStatus = product.stock_status;
 
   // Temporary compatibility with the existing pipeline.
