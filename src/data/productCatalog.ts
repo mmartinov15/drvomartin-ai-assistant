@@ -65,7 +65,10 @@ export const productCatalog: CatalogProduct[] = [
   {
     id: "demo-memory-001",
     name: "Memory prsten sa dlakom ljubimca",
-    collection: "Memory",
+    collection: "Steel Line",
+    productType: "ring",
+    productFeatures: ["memory"],
+    purposes: ["memory", "personal", "gift", "engagement"],
     materials: ["nerđajući čelik", "dlaka ljubimca"],
     features: ["personalizacija", "čuvanje uspomena"],
     price: null,

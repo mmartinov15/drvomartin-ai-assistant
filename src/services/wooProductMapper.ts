@@ -126,16 +126,11 @@ export function mapWooProduct(product: WooProduct): CatalogProduct | null {
 
   const stockStatus = product.stock_status;
 
-  // Temporary compatibility with the existing pipeline.
-  const collection = mapping.productFeatures.includes("memory")
-    ? "Memory"
-    : mapping.collection;
-
   return {
     id: String(product.id),
     name: product.name,
 
-    collection,
+    collection: mapping.collection,
     productType: mapping.productType,
     productFeatures: mapping.productFeatures,
     purposes: getProductPurposes(mapping),

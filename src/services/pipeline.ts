@@ -49,16 +49,41 @@ export async function processCustomerQuestion(
 
   const negativePreferences = extractNegativePreferences(normalizedQuestion);
 
+  const excludesMemory =
+    rejectsMemory(normalizedQuestion) ||
+    negativePreferences.excludedFeatures.includes("memory");
+
+  const effectiveCollection =
+    collection === "Memory" && excludesMemory ? undefined : collection;
+
   const matchedProducts = findMatchingProducts(normalizedQuestion, {
-    ...(collection ? { collection } : {}),
+    ...(effectiveCollection ? { collection: effectiveCollection } : {}),
+
     ...(options.catalog !== undefined ? { catalog: options.catalog } : {}),
+
     excludedMaterials: negativePreferences.excludedMaterials,
-  }).filter(
-    (match) =>
-      !negativePreferences.excludedCollections.includes(
-        match.product.collection,
-      ),
-  );
+  }).filter((match) => {
+    const product = match.product;
+
+    const isMemoryProduct =
+      product.productFeatures?.includes("memory") === true ||
+      product.collection === "Memory";
+
+    if (excludesMemory && isMemoryProduct) {
+      return false;
+    }
+
+    if (negativePreferences.excludedCollections.includes(product.collection)) {
+      return false;
+    }
+
+    const hasExcludedFeature =
+      product.productFeatures?.some((feature) =>
+        negativePreferences.excludedFeatures.includes(feature),
+      ) ?? false;
+
+    return !hasExcludedFeature;
+  });
 
   // Step 3: Generate the customer-facing response.
   const isRealCatalogRecommendation =

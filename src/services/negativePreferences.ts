@@ -1,6 +1,9 @@
+import type { ProductFeature } from "../data/productCatalog.js";
+
 export interface NegativePreferences {
   excludedCollections: string[];
   excludedMaterials: string[];
+  excludedFeatures: ProductFeature[];
 }
 
 export function extractNegativePreferences(
@@ -15,11 +18,13 @@ export function extractNegativePreferences(
   const result: NegativePreferences = {
     excludedCollections: [],
     excludedMaterials: [],
+    excludedFeatures: [],
   };
 
   // Detect explicit collection rejection.
   if (/\b(?:ne zelim|ne bih|necu|bez)\s+memory\b/u.test(normalized)) {
     result.excludedCollections.push("Memory");
+    result.excludedFeatures.push("memory");
   }
 
   // Detect material rejection in short phrases.

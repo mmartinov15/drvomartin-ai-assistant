@@ -125,7 +125,19 @@ export function findMatchingProducts(
     }
 
     // Filter by collection when explicitly provided.
-    if (options.collection && product.collection !== options.collection) {
+    // Support legacy Memory classification during migration.
+    const isMemoryProduct =
+      product.productFeatures?.includes("memory") === true ||
+      product.collection === "Memory";
+
+    if (options.collection === "Memory") {
+      if (!isMemoryProduct) {
+        continue;
+      }
+    } else if (
+      options.collection &&
+      product.collection !== options.collection
+    ) {
       continue;
     }
 
