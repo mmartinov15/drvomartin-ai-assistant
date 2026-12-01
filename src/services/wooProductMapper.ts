@@ -1,5 +1,6 @@
 import type { WooProduct } from "./woocommerceClient.js";
 import type { CatalogProduct, ProductPurpose } from "../data/productCatalog.js";
+import { materialDictionary } from "../data/materialDictionary.js";
 
 import { mapWooCategories } from "./wooCategoryMapping.js";
 import { mapWooAttributes } from "./wooAttributeMapper.js";
@@ -63,8 +64,27 @@ export function mapWooProduct(product: WooProduct): CatalogProduct | null {
 
   const mappedAttributes = mapWooAttributes(product);
 
-  const materials = new Set(extractMaterialsFromName(product.name));
+  const productName = product.name.split(/\s+[–—]\s+/)[0] ?? product.name;
 
+  const materials = new Set(extractMaterialsFromName(productName));
+
+  const hasSelectableWood = mappedAttributes.attributes.some((attribute) => {
+    const name = normalizeText(attribute.name);
+
+    return (
+      attribute.isVariation &&
+      ["drvo", "vrsta drveta"].includes(name) &&
+      attribute.options.length > 1
+    );
+  });
+
+  if (hasSelectableWood) {
+    for (const material of materialDictionary) {
+      if (material.type === "wood" && material.name !== "prirodno drvo") {
+        materials.delete(material.name);
+      }
+    }
+  }
   // Construction materials.
   if (mapping.collection === "Steel Line") {
     materials.add("nerđajući čelik");
