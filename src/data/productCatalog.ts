@@ -39,6 +39,9 @@ export interface CatalogProduct {
   attributes?: CatalogAttribute[];
 
   woodTypes?: string[];
+  innerWoodTypes?: string[];
+  deluxeWoodTypes?: string[];
+  weddingBandOptions?: string[];
   sizeOptions?: string[];
   wireOptions?: string[];
   finishOptions?: string[];
