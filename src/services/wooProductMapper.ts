@@ -1,13 +1,22 @@
 import type { WooProduct } from "./woocommerceClient.js";
-import type { CatalogProduct } from "../data/productCatalog.js";
-import { mapWooCollection } from "./wooCollectionMapping.js";
+import type { CatalogProduct, ProductPurpose } from "../data/productCatalog.js";
+
+import { mapWooCategories } from "./wooCategoryMapping.js";
+import { mapWooAttributes } from "./wooAttributeMapper.js";
 import { extractMaterialsFromName } from "./materialExtractor.js";
+import { normalizeText } from "../utils/normalizeText.js";
 
-function getValidProductUrl(permalink: string): string | null {
+function getValidUrl(value?: string): string | null {
+  if (!value) return null;
+
   try {
-    const url = new URL(permalink);
+    const url = new URL(value);
 
-    if (url.protocol !== "https:" && url.protocol !== "http:") {
+    if (url.protocol !== "https:") {
+      return null;
+    }
+
+    if (!["drvomartin.com", "www.drvomartin.com"].includes(url.hostname)) {
       return null;
     }
 
@@ -17,13 +26,32 @@ function getValidProductUrl(permalink: string): string | null {
   }
 }
 
-export function mapWooProduct(product: WooProduct): CatalogProduct | null {
-  const collection = mapWooCollection(
-    product.categories.map((category) => category.name),
-  );
+function getProductPurposes(
+  mapping: ReturnType<typeof mapWooCategories>,
+): ProductPurpose[] {
+  const purposes = new Set<ProductPurpose>();
 
-  // Unknown collections are not recommended yet.
-  if (collection === "Other") {
+  if (mapping.productType === "ring") {
+    purposes.add("personal");
+    purposes.add("gift");
+    purposes.add("engagement");
+  }
+
+  if (mapping.productType === "wedding_bands") {
+    purposes.add("wedding");
+  }
+
+  if (mapping.productFeatures.includes("memory")) {
+    purposes.add("memory");
+  }
+
+  return [...purposes];
+}
+
+export function mapWooProduct(product: WooProduct): CatalogProduct | null {
+  const mapping = mapWooCategories(product.categories, product.name);
+
+  if (mapping.productType === "other") {
     return null;
   }
 
@@ -33,24 +61,79 @@ export function mapWooProduct(product: WooProduct): CatalogProduct | null {
     return null;
   }
 
-  const attributeMaterials = product.attributes
-    .filter((attribute) => /materijal|material/i.test(attribute.name))
-    .flatMap((attribute) => attribute.options);
+  const mappedAttributes = mapWooAttributes(product);
 
-  const nameMaterials = extractMaterialsFromName(product.name);
+  const materials = new Set(extractMaterialsFromName(product.name));
 
-  const materials = [...new Set([...attributeMaterials, ...nameMaterials])];
+  // Construction materials.
+  if (mapping.collection === "Steel Line") {
+    materials.add("nerđajući čelik");
+  }
+
+  if (mapping.collection === "Bentwood") {
+    materials.add("prirodno drvo");
+  }
+
+  // Materials confirmed by product categories.
+  if (mapping.productFeatures.includes("epoxy")) {
+    materials.add("epoxy smola");
+  }
+
+  // Explicit, non-variation material attributes.
+  for (const attribute of product.attributes) {
+    const name = normalizeText(attribute.name);
+
+    if (
+      ["materijal", "material"].includes(name) &&
+      attribute.variation !== true
+    ) {
+      for (const option of attribute.options) {
+        for (const material of extractMaterialsFromName(option)) {
+          materials.add(material);
+        }
+      }
+    }
+  }
+
+  const stockStatus = product.stock_status;
+
+  // Temporary compatibility with the existing pipeline.
+  const collection = mapping.productFeatures.includes("memory")
+    ? "Memory"
+    : mapping.collection;
 
   return {
     id: String(product.id),
     name: product.name,
+
     collection,
-    materials,
-    features: [],
+    productType: mapping.productType,
+    productFeatures: mapping.productFeatures,
+    purposes: getProductPurposes(mapping),
+
+    materials: [...materials],
+    features: [...mapping.productFeatures],
+
+    categories: product.categories,
+
+    ...mappedAttributes,
+
+    imageUrl: getValidUrl(product.images?.[0]?.src),
+
+    description: product.short_description || product.description || "",
+
+    ...(product.type ? { wooType: product.type } : {}),
+
+    variationIds: product.variations ?? [],
+
     price,
     currency: "RSD",
-    productUrl: getValidProductUrl(product.permalink),
-    stockStatus: product.stock_status as
-      "instock" | "outofstock" | "onbackorder",
+    productUrl: getValidUrl(product.permalink),
+
+    ...(stockStatus === "instock" ||
+    stockStatus === "outofstock" ||
+    stockStatus === "onbackorder"
+      ? { stockStatus }
+      : {}),
   };
 }
