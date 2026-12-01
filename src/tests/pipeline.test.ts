@@ -108,7 +108,9 @@ const negativePreferenceResult = await processCustomerQuestion(
 
 if (
   negativePreferenceResult.matchedProducts.some(
-    (match) => match.product.collection === "Memory",
+    (match) =>
+      match.product.collection === "Memory" ||
+      match.product.productFeatures?.includes("memory") === true,
   )
 ) {
   throw new Error("FAIL: Memory product recommended despite rejection");

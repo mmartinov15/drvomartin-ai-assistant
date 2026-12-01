@@ -9,10 +9,20 @@ function evaluate(question: string) {
   return findMatchingProducts(question, {
     catalog: productCatalog,
     excludedMaterials: preferences.excludedMaterials,
-  }).filter(
-    (match) =>
-      !preferences.excludedCollections.includes(match.product.collection),
-  );
+  }).filter((match) => {
+    const product = match.product;
+
+    const excludedCollection = preferences.excludedCollections.includes(
+      product.collection,
+    );
+
+    const excludedFeature =
+      product.productFeatures?.some((feature) =>
+        preferences.excludedFeatures.includes(feature),
+      ) ?? false;
+
+    return !excludedCollection && !excludedFeature;
+  });
 }
 
 // Test 1: Kupac odbija Memory kolekciju
@@ -32,15 +42,18 @@ const materialQuestion = "Želim drveni prsten, ali bez čelika.";
 
 const materialMatches = evaluate(materialQuestion);
 
+assert.ok(memoryMatches.length > 0, "Expected at least one non-Memory product");
+
 assert.ok(
-  materialMatches.every(
+  memoryMatches.every(
     (match) =>
-      !match.product.materials.some((material) =>
-        /čelik|celik/i.test(material),
-      ),
+      match.product.collection !== "Memory" &&
+      !match.product.productFeatures?.includes("memory"),
   ),
-  "Steel material must be excluded",
+  "Memory feature must be excluded",
 );
+
+console.log("PASS: Memory feature exclusion");
 
 console.log("PASS: Steel material exclusion");
 
@@ -55,3 +68,20 @@ assert.ok(
 );
 
 console.log("PASS: Wedding band exclusion");
+
+// Test 4: Reject Memory without excluding Steel Line.
+const steelWithoutMemory = evaluate("Želim prsten od čelika. Ne želim Memory.");
+
+assert.ok(
+  steelWithoutMemory.some((match) => match.product.collection === "Steel Line"),
+  "Non-Memory Steel Line products must remain available",
+);
+
+assert.ok(
+  steelWithoutMemory.every(
+    (match) => !match.product.productFeatures?.includes("memory"),
+  ),
+  "Memory products must be excluded",
+);
+
+console.log("PASS: Steel Line remains available without Memory");

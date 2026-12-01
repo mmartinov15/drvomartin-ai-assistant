@@ -57,20 +57,48 @@ const steelMatches = findMatchingProducts(
 );
 
 if (
-  steelMatches.length !== 2 ||
+  steelMatches.length !== 3 ||
   steelMatches.some((match) => match.product.collection !== "Steel Line")
 ) {
   throw new Error("FAIL: Collection filtering");
 }
 
 console.log("PASS: Collection filtering");
+const memoryMatches = findMatchingProducts("Želim prsten sa dlakom ljubimca.", {
+  collection: "Memory",
+});
+
+if (
+  memoryMatches.length !== 1 ||
+  memoryMatches[0]?.product.collection !== "Steel Line" ||
+  !memoryMatches[0]?.product.productFeatures?.includes("memory")
+) {
+  throw new Error("FAIL: Memory feature filtering");
+}
+
+console.log("PASS: Memory feature filtering");
+
+if (
+  !steelMatches.some((match) =>
+    match.product.productFeatures?.includes("memory"),
+  )
+) {
+  throw new Error("FAIL: Steel Line must include Memory products");
+}
+
+console.log("PASS: Steel Line includes Memory products");
 
 const withoutMemory = findMatchingProducts(
   "Tražim prsten od čelika, ali bez dlake ljubimca.",
   { excludedMaterials: ["dlaka ljubimca"] },
 );
 
-if (withoutMemory.some((match) => match.product.collection === "Memory")) {
+if (
+  withoutMemory.length === 0 ||
+  withoutMemory.some((match) =>
+    match.product.materials.includes("dlaka ljubimca"),
+  )
+) {
   throw new Error("FAIL: Excluded material filtering");
 }
 
