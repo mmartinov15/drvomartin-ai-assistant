@@ -1,4 +1,9 @@
 export const businessRules = {
+  urls: {
+    contact: "https://drvomartin.com/kontaktirajte-nas/",
+    weddingBands: "https://drvomartin.com/kategorija-proizvoda/burme/",
+  },
+
   memory: {
     requiresContact: true,
     contactMessage:

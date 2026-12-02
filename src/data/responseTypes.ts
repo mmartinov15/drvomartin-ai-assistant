@@ -9,5 +9,5 @@ export type ResponseType =
 export interface ResponseDecision {
   type: ResponseType;
   reason: string;
-  reqiresContact?: boolean;
+  requiresContact: boolean;
 }
