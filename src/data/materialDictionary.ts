@@ -31,6 +31,7 @@ export const materialDictionary: MaterialDefinition[] = [
       "maslinovo",
       "maslinovog",
       "maslinovim",
+      "maslinu",
     ],
   },
   {
@@ -91,7 +92,7 @@ export const materialDictionary: MaterialDefinition[] = [
   {
     name: "beli hrast",
     type: "wood",
-    aliases: ["beli hrast", "belog hrasta"],
+    aliases: ["beli hrast", "belog hrasta", "belim hrastom"],
   },
   {
     name: "bukva",
@@ -217,7 +218,17 @@ export const materialDictionary: MaterialDefinition[] = [
   {
     name: "epoxy smola",
     type: "resin",
-    aliases: ["epoxy", "epoksi", "smola", "smole", "smolom", "epoksidna smola"],
+    aliases: [
+      "smolu",
+      "epoksidne smole",
+      "epoksidnom smolom",
+      "epoxy",
+      "epoksi",
+      "smola",
+      "smole",
+      "smolom",
+      "epoksidna smola",
+    ],
   },
 
   // MEMORY
@@ -236,6 +247,13 @@ export const materialDictionary: MaterialDefinition[] = [
       "dlaku mačke",
       "dlakom svog psa",
       "dlakom svoje mačke",
+      "dlake ljubimca",
+      "dlake psa",
+      "dlake mačke",
+      "dlaka",
+      "dlake",
+      "dlaku",
+      "dlakom",
     ],
   },
   {
@@ -254,6 +272,7 @@ export const materialDictionary: MaterialDefinition[] = [
       "dečijom kosom",
       "dečjom kosom",
       "kosom svog deteta",
+      "dečju kosu",
     ],
   },
   {

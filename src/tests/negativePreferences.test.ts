@@ -61,6 +61,78 @@ const testCases = [
     expectedMaterials: [],
     expectedFeatures: ["memory"],
   },
+  {
+    question: "Želim prsten bez oraha i ametista.",
+    expectedCollections: [],
+    expectedMaterials: ["orah", "ametist"],
+    expectedFeatures: [],
+  },
+  {
+    question: "Želim prsten bez bakra.",
+    expectedCollections: [],
+    expectedMaterials: ["bakar"],
+    expectedFeatures: [],
+  },
+  {
+    question: "Želim prsten bez epoxy smole.",
+    expectedCollections: [],
+    expectedMaterials: ["epoxy smola"],
+    expectedFeatures: ["epoxy"],
+  },
+  {
+    question: "Želim prsten bez žice.",
+    expectedCollections: [],
+    expectedMaterials: [],
+    expectedFeatures: ["wire"],
+  },
+  {
+    question: "Želim prsten bez kristala.",
+    expectedCollections: [],
+    expectedMaterials: [],
+    expectedFeatures: ["crystal"],
+  },
+  {
+    question: "Ne želim Bentwood.",
+    expectedCollections: ["Bentwood"],
+    expectedMaterials: [],
+    expectedFeatures: [],
+  },
+  {
+    question: "Ne želim Steel Line.",
+    expectedCollections: ["Steel Line"],
+    expectedMaterials: [],
+    expectedFeatures: [],
+  },
+  {
+    question: "Želim prsten od oraha, ne od masline.",
+    expectedCollections: [],
+    expectedMaterials: ["maslina"],
+    expectedFeatures: [],
+  },
+  {
+    question: "Ne želim prsten sa ametistom.",
+    expectedCollections: [],
+    expectedMaterials: ["ametist"],
+    expectedFeatures: [],
+  },
+  {
+    question: "Želim Memory sa dečjom kosom, ali bez peska.",
+    expectedCollections: [],
+    expectedMaterials: ["pesak"],
+    expectedFeatures: [],
+  },
+  {
+    question: "Želim prsten bez američkog oraha.",
+    expectedCollections: [],
+    expectedMaterials: ["američki orah"],
+    expectedFeatures: [],
+  },
+  {
+    question: "Ne želim ametist, želim tirkiz.",
+    expectedCollections: [],
+    expectedMaterials: ["ametist"],
+    expectedFeatures: [],
+  },
 ];
 
 for (const testCase of testCases) {

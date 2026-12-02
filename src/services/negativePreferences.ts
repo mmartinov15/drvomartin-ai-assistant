@@ -1,5 +1,8 @@
 import type { ProductFeature } from "../data/productCatalog.js";
 
+import { extractMaterials } from "./materialExtractor.js";
+import { normalizeText } from "../utils/normalizeText.js";
+
 export interface NegativePreferences {
   excludedCollections: string[];
   excludedMaterials: string[];
@@ -9,55 +12,75 @@ export interface NegativePreferences {
 export function extractNegativePreferences(
   question: string,
 ): NegativePreferences {
-  const normalized = question
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/đ/g, "dj");
+  const normalized = normalizeText(question);
 
-  const result: NegativePreferences = {
-    excludedCollections: [],
-    excludedMaterials: [],
-    excludedFeatures: [],
-  };
+  const excludedCollections = new Set<string>();
+  const excludedMaterials = new Set<string>();
+  const excludedFeatures = new Set<ProductFeature>();
 
-  // Detect explicit collection rejection.
+  // Extract explicitly rejected parts of the request.
+  const negativePattern =
+    /\b(?:ne zelim|ne bih|necu|ne trazim|ali ne|bez|ne)\s+(.+?)(?=[.!?;,]|\s+(?:ali|nego|vec|zelim|trazim|hocu)\s+|$)/gu;
+
+  for (const match of normalized.matchAll(negativePattern)) {
+    const phrase = match[1]?.trim();
+
+    if (!phrase) continue;
+
+    // Collection exclusions.
+    if (/\bbentwood\b/u.test(phrase)) {
+      excludedCollections.add("Bentwood");
+    }
+
+    if (/\bsteel\s+line\b/u.test(phrase)) {
+      excludedCollections.add("Steel Line");
+    }
+
+    if (/\bmemory\b/u.test(phrase) || /\buspomen\w*/u.test(phrase)) {
+      excludedCollections.add("Memory");
+      excludedFeatures.add("memory");
+    }
+
+    // Material exclusions using the shared dictionary.
+    for (const material of extractMaterials(phrase)) {
+      excludedMaterials.add(material.name);
+
+      if (material.type === "resin") {
+        excludedFeatures.add("epoxy");
+      }
+    }
+
+    // Feature exclusions.
+    if (/\bzic\w*/u.test(phrase)) {
+      excludedFeatures.add("wire");
+    }
+
+    if (/\bgeometrij\w*/u.test(phrase)) {
+      excludedFeatures.add("geometry");
+    }
+
+    if (
+      /\bkristal\w*/u.test(phrase) ||
+      /\bpoludrag\w*\s+kamen\w*/u.test(phrase)
+    ) {
+      excludedFeatures.add("crystal");
+    }
+  }
+
+  // Preserve rejection of personal memories
+  // when introduced by a longer phrase.
   if (
-    /\b(?:ne zelim|ne bih|necu|bez|ali ne)\s+memory\b/u.test(normalized) ||
     /\b(?:ne zelim|ne bih|necu|bez|ali ne)\s+(?:\w+\s+){0,4}uspomen\w*/u.test(
       normalized,
     )
   ) {
-    result.excludedCollections.push("Memory");
-    result.excludedFeatures.push("memory");
+    excludedCollections.add("Memory");
+    excludedFeatures.add("memory");
   }
 
-  // Detect material rejection in short phrases.
-  const materialRules = [
-    {
-      material: "dlaka ljubimca",
-      pattern: /\b(?:bez|ne zelim|ne bih|necu)\s+(?:\w+\s+){0,3}dlak\w*/u,
-    },
-    {
-      material: "nerđajući čelik",
-      pattern: /\b(?:bez|ne zelim|ne bih|necu)\s+(?:\w+\s+){0,3}celik\w*/u,
-    },
-    {
-      material: "ametist",
-      pattern: /\b(?:bez|ne zelim|ne bih|necu)\s+(?:\w+\s+){0,3}ametist\w*/u,
-    },
-    {
-      material: "maslina",
-      pattern:
-        /\b(?:bez|ne zelim|ne bih|necu|ali ne)\s+(?:\w+\s+){0,3}maslin\w*/u,
-    },
-  ];
-
-  for (const rule of materialRules) {
-    if (rule.pattern.test(normalized)) {
-      result.excludedMaterials.push(rule.material);
-    }
-  }
-
-  return result;
+  return {
+    excludedCollections: [...excludedCollections],
+    excludedMaterials: [...excludedMaterials],
+    excludedFeatures: [...excludedFeatures],
+  };
 }
