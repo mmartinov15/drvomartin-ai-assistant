@@ -166,7 +166,7 @@ export async function processCustomerQuestion(
   }
 
   const businessReply = isRealCatalog
-    ? buildBusinessResponse(decision, matchedProducts)
+    ? buildBusinessResponse(decision, matchedProducts, normalizedQuestion)
     : null;
 
   const templateReply = getTemplateResponse(effectiveClassification);
