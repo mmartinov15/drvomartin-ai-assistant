@@ -13,31 +13,37 @@ export const businessRules = {
   customOrders: {
     enabled: true,
     requiresContact: true,
-    GuaranteeManufacturing: true,
+    guaranteeManufacturing: false,
     contactMessage:
       "Tražena kombinacija trenutno nije dostupna u našem online katalogu. Kontaktirajte nas kako bismo utvrdili mogućnost izrade prema vašim željama.",
   },
+
   ringSizer: {
     isFree: true,
-    standalineOrderAllowed: true,
+    standaloneOrderAllowed: true,
     message:
       "Merač veličine prstena je besplatan i možete ga poručiti samostalno, bez kupovine prstena.",
   },
-  engagment: {
+
+  engagement: {
     preferredModel: "Moderna",
     askForMaterial: true,
     askForSize: true,
   },
+
   weddingBands: {
     allowCategoryRecommendation: true,
   },
+
   generalRingRecommendation: {
     askForPreferences: true,
   },
+
   variableProducts: {
     explainSelectableMaterials: true,
     requireFinalPriceVerification: true,
   },
+
   unavailableProducts: {
     requiresContact: true,
     contactMessage:
