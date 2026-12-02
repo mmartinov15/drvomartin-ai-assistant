@@ -7,7 +7,8 @@ import { rejectsMemory } from "./productRules.js";
 
 import { findMatchingProducts, type ProductMatch } from "./productMatcher.js";
 
-import { buildProductRecommendationResponse } from "./productRecommendationResponse.js";
+import { decideResponse } from "./responseDecision.js";
+import { buildBusinessResponse } from "./businessResponseBuilder.js";
 
 import type {
   CollectionName,
@@ -128,26 +129,23 @@ export async function processCustomerQuestion(
       : [];
 
   // Step 5: Generate customer-facing response.
-  const isRealCatalogRecommendation =
-    effectiveClassification.intent === "product_recommendation" &&
-    options.catalog !== undefined;
+  // Step 5: Generate business-aware customer response.
+  const isRealCatalog = options.catalog !== undefined;
 
-  const productReply =
-    isRealCatalogRecommendation && matchedProducts.length > 0
-      ? buildProductRecommendationResponse(matchedProducts)
-      : null;
+  const decision = decideResponse(
+    normalizedQuestion,
+    effectiveClassification,
+    matchedProducts,
+  );
 
-  const noMatchReply =
-    isRealCatalogRecommendation && matchedProducts.length === 0
-      ? "Nisam pronašao proizvod koji odgovara svim vašim kriterijumima. " +
-        "Da li biste razmotrili drugi materijal ili stil?"
-      : null;
+  const businessReply = isRealCatalog
+    ? buildBusinessResponse(decision, matchedProducts)
+    : null;
 
   const templateReply = getTemplateResponse(effectiveClassification);
 
   const reply =
-    productReply ??
-    noMatchReply ??
+    businessReply ??
     templateReply ??
     (await generateResponse(normalizedQuestion, effectiveClassification));
 

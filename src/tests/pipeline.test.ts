@@ -249,8 +249,18 @@ async function runTests() {
     );
 
     assert.ok(
-      result.reply.includes("Nisam pronašao proizvod"),
-      "Expected a no-match response",
+      result.reply.includes("Memory"),
+      "Expected Memory-specific response",
+    );
+
+    assert.ok(
+      result.reply.includes("https://drvomartin.com/kontaktirajte-nas/"),
+      "Expected contact link",
+    );
+
+    assert.ok(
+      result.reply.includes("potrebno je da nas kontaktirate"),
+      "Expected mandatory contact message",
     );
 
     assert.ok(
