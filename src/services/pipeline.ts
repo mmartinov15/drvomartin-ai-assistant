@@ -1,10 +1,11 @@
 import { classifyQuestion } from "./classifier.js";
 import { generateResponse } from "./responseGenerator.js";
 import type { Classification } from "../schemas/classification.js";
+
 import { getTemplateResponse } from "./responseTemplates.js";
 import { extractNegativePreferences } from "./negativePreferences.js";
+import { extractRequestedFeatures } from "./featureExtractor.js";
 import { rejectsMemory } from "./productRules.js";
-
 import { extractRequestConstraints } from "./requestConstraints.js";
 
 import { findMatchingProducts, type ProductMatch } from "./productMatcher.js";
@@ -20,6 +21,7 @@ import type {
 
 export interface PipelineOptions {
   catalog?: CatalogProduct[];
+  classifier?: (question: string) => Promise<Classification>;
 }
 
 export interface PipelineResult {
@@ -40,10 +42,14 @@ export async function processCustomerQuestion(
   }
 
   // Step 1: Classify customer request.
-  const classification = await classifyQuestion(normalizedQuestion);
+  const classifier = options.classifier ?? classifyQuestion;
 
-  // Step 2: Extract negative preferences.
+  const classification = await classifier(normalizedQuestion);
+
+  // Step 2: Extract explicit customer preferences.
   const negativePreferences = extractNegativePreferences(normalizedQuestion);
+
+  const deterministicFeatures = extractRequestedFeatures(normalizedQuestion);
 
   const excludedFeatures = new Set<ProductFeature>(
     negativePreferences.excludedFeatures,
@@ -53,15 +59,18 @@ export async function processCustomerQuestion(
     excludedFeatures.add("memory");
   }
 
-  // Step 3: Normalize classification.
-  const requiredFeatures = new Set<ProductFeature>(
-    classification.productFeatures,
-  );
+  // Step 3: Combine AI classification with deterministic
+  // feature detection.
+  const requiredFeatures = new Set<ProductFeature>([
+    ...classification.productFeatures,
+    ...deterministicFeatures,
+  ]);
 
   if (classification.collection === "Memory") {
     requiredFeatures.add("memory");
   }
 
+  // Explicit exclusions always take priority.
   for (const feature of excludedFeatures) {
     requiredFeatures.delete(feature);
   }
@@ -75,33 +84,34 @@ export async function processCustomerQuestion(
     collection = classification.collection;
   }
 
-  if (requiredFeatures.has("memory")) {
-    collection = "Steel Line";
-  }
-
-  if (requiredFeatures.has("crystal")) {
+  if (requiredFeatures.has("memory") || requiredFeatures.has("crystal")) {
     collection = "Steel Line";
   }
 
   if (
     classification.collection === "Memory" &&
-    excludedFeatures.has("memory")
+    excludedFeatures.has("memory") &&
+    !requiredFeatures.has("crystal")
   ) {
     collection = undefined;
   }
 
   const effectiveClassification: Classification = {
     ...classification,
+
     collection:
       collection === "Steel Line" || collection === "Bentwood"
         ? collection
         : "Other",
+
     productFeatures: [...requiredFeatures],
+
     purposes: classification.purposes.filter(
       (purpose) => purpose !== "memory" || !excludedFeatures.has("memory"),
     ),
   };
 
+  // Step 4: Validate explicit collection constraints.
   const constraints = extractRequestConstraints(
     normalizedQuestion,
     effectiveClassification,
@@ -109,6 +119,7 @@ export async function processCustomerQuestion(
 
   if (constraints.explicitCollection) {
     collection = constraints.explicitCollection;
+
     effectiveClassification.collection = constraints.explicitCollection;
   }
 
@@ -117,7 +128,7 @@ export async function processCustomerQuestion(
     effectiveClassification.collection = "Other";
   }
 
-  // Step 4: Search catalog using structured criteria.
+  // Step 5: Search catalog using validated criteria.
   const matchedProducts =
     effectiveClassification.intent === "product_recommendation" &&
     !constraints.hasCollectionConflict
@@ -146,8 +157,7 @@ export async function processCustomerQuestion(
         })
       : [];
 
-  // Step 5: Generate customer-facing response.
-  // Step 5: Generate business-aware customer response.
+  // Step 6: Determine business response.
   const isRealCatalog = options.catalog !== undefined;
 
   const decision = decideResponse(
@@ -176,7 +186,7 @@ export async function processCustomerQuestion(
     templateReply ??
     (await generateResponse(normalizedQuestion, effectiveClassification));
 
-  // Step 6: Return structured result.
+  // Step 7: Return structured result.
   return {
     question: normalizedQuestion,
     classification: effectiveClassification,

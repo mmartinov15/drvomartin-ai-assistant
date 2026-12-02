@@ -18,7 +18,6 @@ export function extractNegativePreferences(
   const excludedMaterials = new Set<string>();
   const excludedFeatures = new Set<ProductFeature>();
 
-  // Extract explicitly rejected parts of the request.
   const negativePattern =
     /\b(?:ne zelim|ne bih|necu|ne trazim|ali ne|bez|ne)\s+(.+?)(?=[.!?;,]|\s+(?:ali|nego|vec|zelim|trazim|hocu)\s+|$)/gu;
 
@@ -41,12 +40,24 @@ export function extractNegativePreferences(
       excludedFeatures.add("memory");
     }
 
-    // Material exclusions using the shared dictionary.
-    for (const material of extractMaterials(phrase)) {
+    // Material exclusions.
+    const materials = extractMaterials(phrase);
+
+    for (const material of materials) {
       excludedMaterials.add(material.name);
 
       if (material.type === "resin") {
         excludedFeatures.add("epoxy");
+      }
+    }
+
+    // Remove specific crystal names before detecting
+    // generic crystal feature exclusions.
+    let genericPhrase = phrase;
+
+    for (const material of materials) {
+      if (material.type === "crystal") {
+        genericPhrase = genericPhrase.split(material.matchedAlias).join(" ");
       }
     }
 
@@ -60,22 +71,11 @@ export function extractNegativePreferences(
     }
 
     if (
-      /\bkristal\w*/u.test(phrase) ||
-      /\bpoludrag\w*\s+kamen\w*/u.test(phrase)
+      /\bkristal\w*/u.test(genericPhrase) ||
+      /\bpoludrag\w*\s+kamen\w*/u.test(genericPhrase)
     ) {
       excludedFeatures.add("crystal");
     }
-  }
-
-  // Preserve rejection of personal memories
-  // when introduced by a longer phrase.
-  if (
-    /\b(?:ne zelim|ne bih|necu|bez|ali ne)\s+(?:\w+\s+){0,4}uspomen\w*/u.test(
-      normalized,
-    )
-  ) {
-    excludedCollections.add("Memory");
-    excludedFeatures.add("memory");
   }
 
   return {

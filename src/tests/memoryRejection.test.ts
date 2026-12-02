@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
+
 import { rejectsMemory } from "../services/productRules.js";
 
-const testCases = [
+interface TestCase {
+  question: string;
+  expected: boolean;
+}
+
+const testCases: TestCase[] = [
+  // Existing regression tests.
   {
     question: "Ne želim Memory prsten.",
     expected: true,
@@ -38,16 +45,83 @@ const testCases = [
     question: "Zelim celicni prsten, ali ne Memory.",
     expected: true,
   },
+
+  // Extended Memory preference tests.
+  {
+    question: "Želim prsten sa peskom, ali ne želim dlaku psa.",
+    expected: false,
+  },
+  {
+    question: "Želim prsten sa perjem, ali ne želim dečju kosu.",
+    expected: false,
+  },
+  {
+    question: "Želim prsten sa dečjom kosom, ali bez peska.",
+    expected: false,
+  },
+  {
+    question: "Želim Memory prsten bez peska.",
+    expected: false,
+  },
+  {
+    question: "Želim prsten sa peskom, ali bez perja.",
+    expected: false,
+  },
+  {
+    question: "Želim prsten bez peska.",
+    expected: true,
+  },
+  {
+    question: "Želim prsten bez perja.",
+    expected: true,
+  },
+  {
+    question: "Želim prsten bez dečje kose.",
+    expected: true,
+  },
+  {
+    question: "Želim prsten sa ametistom, bez ličnih uspomena.",
+    expected: true,
+  },
+  {
+    question: "Želim prsten sa ametistom, ali bez tirkiza.",
+    expected: false,
+  },
+  {
+    question: "",
+    expected: false,
+  },
 ];
 
-for (const testCase of testCases) {
-  assert.equal(
-    rejectsMemory(testCase.question),
-    testCase.expected,
-    `Incorrect Memory rejection: ${testCase.question}`,
-  );
+let passed = 0;
+let failed = 0;
 
-  console.log("PASS:", testCase.question);
+for (const testCase of testCases) {
+  try {
+    const actual = rejectsMemory(testCase.question);
+
+    assert.equal(
+      actual,
+      testCase.expected,
+      `Incorrect Memory rejection: ${testCase.question}`,
+    );
+
+    passed++;
+
+    console.log(`PASS: ${testCase.question || "Empty question"}`);
+  } catch (error) {
+    failed++;
+
+    console.error(`FAIL: ${testCase.question}`);
+    console.error(error);
+  }
 }
 
-console.log(`Results: ${testCases.length}/${testCases.length}`);
+console.log("\n========== FINAL RESULTS ==========");
+console.log(`Passed: ${passed}`);
+console.log(`Failed: ${failed}`);
+console.log(`Total: ${testCases.length}`);
+
+if (failed > 0) {
+  process.exitCode = 1;
+}

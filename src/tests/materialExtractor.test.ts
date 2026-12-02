@@ -6,6 +6,7 @@ import {
 } from "../services/materialExtractor.js";
 
 const cases = [
+  // Existing regression tests.
   {
     text: "Prsten od masline i ametista",
     expected: ["maslina", "ametist"],
@@ -65,6 +66,64 @@ const cases = [
   {
     text: "Prsten od divlje trešnje",
     expected: ["divlja trešnja"],
+  },
+
+  // Extended Memory material tests.
+  {
+    text: "Prsten bez perja",
+    expected: ["perje"],
+  },
+  {
+    text: "Prsten sa perjem",
+    expected: ["perje"],
+  },
+  {
+    text: "Prsten sa perom",
+    expected: ["perje"],
+  },
+  {
+    text: "Želim da sačuvam pero",
+    expected: ["perje"],
+  },
+  {
+    text: "Prsten bez peska",
+    expected: ["pesak"],
+  },
+  {
+    text: "Prsten sa peskom",
+    expected: ["pesak"],
+  },
+  {
+    text: "Informacije o pesku",
+    expected: ["pesak"],
+  },
+  {
+    text: "Prsten bez dečje kose",
+    expected: ["dečja kosa"],
+  },
+  {
+    text: "Želim da sačuvam kosu deteta",
+    expected: ["dečja kosa"],
+  },
+  {
+    text: "Prsten sa dečijom kosom",
+    expected: ["dečja kosa"],
+  },
+  {
+    text: "Prsten bez dečije kose",
+    expected: ["dečja kosa"],
+  },
+  {
+    text: "Prsten bez dlake psa",
+    expected: ["dlaka ljubimca"],
+  },
+  {
+    text: "Prsten sa peskom i perjem",
+    expected: ["pesak", "perje"],
+  },
+  {
+    text: "Prsten sa dečjom kosom i dlakom ljubimca",
+    expected: ["dečja kosa", "dlaka ljubimca"],
   },
 ];
 
