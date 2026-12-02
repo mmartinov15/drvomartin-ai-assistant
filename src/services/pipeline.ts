@@ -5,6 +5,8 @@ import { getTemplateResponse } from "./responseTemplates.js";
 import { extractNegativePreferences } from "./negativePreferences.js";
 import { rejectsMemory } from "./productRules.js";
 
+import { extractRequestConstraints } from "./requestConstraints.js";
+
 import { findMatchingProducts, type ProductMatch } from "./productMatcher.js";
 
 import { decideResponse } from "./responseDecision.js";
@@ -100,9 +102,25 @@ export async function processCustomerQuestion(
     ),
   };
 
+  const constraints = extractRequestConstraints(
+    normalizedQuestion,
+    effectiveClassification,
+  );
+
+  if (constraints.explicitCollection) {
+    collection = constraints.explicitCollection;
+    effectiveClassification.collection = constraints.explicitCollection;
+  }
+
+  if (collection && constraints.excludedCollections.includes(collection)) {
+    collection = undefined;
+    effectiveClassification.collection = "Other";
+  }
+
   // Step 4: Search catalog using structured criteria.
   const matchedProducts =
-    effectiveClassification.intent === "product_recommendation"
+    effectiveClassification.intent === "product_recommendation" &&
+    !constraints.hasCollectionConflict
       ? findMatchingProducts(normalizedQuestion, {
           ...(collection ? { collection } : {}),
 
@@ -116,7 +134,7 @@ export async function processCustomerQuestion(
 
           purposes: effectiveClassification.purposes,
 
-          excludedCollections: negativePreferences.excludedCollections,
+          excludedCollections: constraints.excludedCollections,
 
           excludedMaterials: negativePreferences.excludedMaterials,
 
@@ -137,6 +155,15 @@ export async function processCustomerQuestion(
     effectiveClassification,
     matchedProducts,
   );
+
+  if (
+    constraints.hasCollectionConflict &&
+    effectiveClassification.intent === "product_recommendation"
+  ) {
+    decision.type = "custom_order";
+    decision.reason = "incompatible_catalog_constraints";
+    decision.requiresContact = true;
+  }
 
   const businessReply = isRealCatalog
     ? buildBusinessResponse(decision, matchedProducts)
