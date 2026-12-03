@@ -9,7 +9,7 @@ Built as the main project of a six-week Forward Deployed AI Engineer program. Th
 ## The business problem
 
 - Customers describe what they want in their own words ("a ring with my dog's fur", "steel, but no crystals", "wedding bands that aren't Bentwood").
-- The catalog has three product lines with rules that aren't obvious from product names. For example, Memory rings and real crystals exist only in the Steel Line collection, and turquoise *resin* is not a turquoise *crystal*.
+- The catalog has three product lines with rules that aren't obvious from product names. For example, Memory rings and real crystals exist only in the Steel Line collection, and turquoise _resin_ is not a turquoise _crystal_.
 - A generic chatbot would invent prices, delivery times and products that don't exist. In a jewelry shop, a wrong promise costs a sale or a refund.
 
 **Goal:** answer common product questions instantly and correctly, and hand everything uncertain to a human.
@@ -33,7 +33,7 @@ flowchart LR
 **Request flow**
 
 1. **WordPress plugin** (`drvomartin-ai-chat/`): renders the chat widget and forwards questions to the API from the server. The API key never reaches the browser.
-2. **API** (`src/server.ts`): API-key check with a timing-safe compare, CORS allowlist, rate limiting, 4 KB body limit, input validation.
+2. **API** (`src/server.ts`): API-key check with a timing-safe compare, CORS allowlist, per-visitor and global rate limiting (`rateLimiter.ts`), 4 KB body limit, input validation.
 3. **Classification** (`src/services/classifier.ts`): the LLM returns strict JSON (intent, collection, product type, features, purposes, confidence), validated with Zod. Wrong or malformed output is rejected, not passed on.
 4. **Deterministic layer** (`src/services/pipeline.ts`, `negativePreferences.ts`, `requestConstraints.ts`, `productRules.ts`): finds explicit rejections ("bez perja", "ali ne Memory"), applies product rules (Memory → Steel Line) and resolves conflicts. **Explicit customer exclusions always override the model.**
 5. **Catalog matching** (`productMatcher.ts`, `wooPipeline.ts`): read-only WooCommerce REST API over HTTPS, mapped to an internal product model and cached for 5 minutes.
@@ -44,15 +44,15 @@ flowchart LR
 
 ## Key design decisions
 
-| Decision | Why |
-|---|---|
-| **LLM for understanding, code for facts** | Prices, availability and product rules come from the catalog and from configuration, never from the model. This removes the most expensive kind of hallucination. |
-| **Structured output + Zod validation** | Every model response is checked against a schema. Invalid JSON or values outside the schema become handled errors, not wrong answers. |
-| **Deterministic override of negations** | Small models often miss "I *don't* want X". Rejections are detected with rules and always win over the model's guess. |
-| **Swappable provider** (`AI_PROVIDER=ollama \| openrouter`) | Local Ollama (`qwen3:1.7b`) for free, private development. OpenRouter (default `gpt-4o-mini`) when quality and latency matter. Same schema, same code path. |
-| **Structured catalog matching instead of vector search** | The product data is already structured (categories, attributes, stock status). Matching on those fields is exact, explainable and testable. Semantic retrieval is planned for unstructured content (FAQ, care instructions). |
-| **Human-in-the-loop by design** | Memory rings, custom combinations and out-of-stock items always go to the contact page. The assistant never confirms an order or promises a delivery time. |
-| **Secrets stay on the server** | WooCommerce keys and the chat API key live in `.env` on the backend. The browser only talks to WordPress. |
+| Decision                                                    | Why                                                                                                                                                                                                                          |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **LLM for understanding, code for facts**                   | Prices, availability and product rules come from the catalog and from configuration, never from the model. This removes the most expensive kind of hallucination.                                                            |
+| **Structured output + Zod validation**                      | Every model response is checked against a schema. Invalid JSON or values outside the schema become handled errors, not wrong answers.                                                                                        |
+| **Deterministic override of negations**                     | Small models often miss "I _don't_ want X". Rejections are detected with rules and always win over the model's guess.                                                                                                        |
+| **Swappable provider** (`AI_PROVIDER=ollama \| openrouter`) | Local Ollama (`qwen3:1.7b`) for free, private development. OpenRouter (default `gpt-4o-mini`) when quality and latency matter. Same schema, same code path.                                                                  |
+| **Structured catalog matching instead of vector search**    | The product data is already structured (categories, attributes, stock status). Matching on those fields is exact, explainable and testable. Semantic retrieval is planned for unstructured content (FAQ, care instructions). |
+| **Human-in-the-loop by design**                             | Memory rings, custom combinations and out-of-stock items always go to the contact page. The assistant never confirms an order or promises a delivery time.                                                                   |
+| **Secrets stay on the server**                              | WooCommerce keys and the chat API key live in `.env` on the backend. The browser only talks to WordPress.                                                                                                                    |
 
 ---
 
@@ -60,12 +60,12 @@ flowchart LR
 
 The project has development, holdout and live-catalog evaluation sets, plus unit tests for each rule module.
 
-| Evaluation | Result | Notes |
-|---|---|---|
-| Live WooCommerce catalog (`evals/runWooCatalogEvals.ts`) | **18/18 passed** | Real products: collection, type, materials, exclusions, preferred models |
-| Holdout classification (`evals/run.ts holdout`, qwen3:1.7b) | Intent **100%**, collection **80%** | 10 unseen questions; average latency ~7.3 s, max 18.4 s |
-| Response consistency validator | **6/7** | Regex validator misses rephrased recommendations, which is documented in `evals/results/` |
-| Memory rejection rules | **19/20** → dictionary fix added | Failing case: "Želim prsten bez perja" |
+| Evaluation                                                  | Result                              | Notes                                                                                     |
+| ----------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------- |
+| Live WooCommerce catalog (`evals/runWooCatalogEvals.ts`)    | **18/18 passed**                    | Real products: collection, type, materials, exclusions, preferred models                  |
+| Holdout classification (`evals/run.ts holdout`, qwen3:1.7b) | Intent **100%**, collection **80%** | 10 unseen questions; average latency ~7.3 s, max 18.4 s                                   |
+| Response consistency validator                              | **6/7**                             | Regex validator misses rephrased recommendations, which is documented in `evals/results/` |
+| Memory rejection rules                                      | **20/20**                           | Fixed by adding "perje" forms to the material dictionary (was 19/20)                      |
 
 Failed cases and their causes are written up in `evals/results/`. The limitations are documented rather than hidden.
 
@@ -84,15 +84,15 @@ cp .env.example .env   # then fill in your values
 
 **Environment variables**
 
-| Variable | Purpose |
-|---|---|
-| `AI_PROVIDER` | `ollama` (default) or `openrouter` |
-| `OPENROUTER_API_KEY` | Required when using OpenRouter |
-| `OPENROUTER_MODEL` | Optional, default `openai/gpt-4o-mini` |
-| `WOOCOMMERCE_URL` | Store URL (HTTPS only) |
-| `WOOCOMMERCE_CONSUMER_KEY` / `WOOCOMMERCE_CONSUMER_SECRET` | Read-only WooCommerce API keys |
-| `CHAT_API_KEY` | Shared secret between WordPress and the API (32+ characters) |
-| `PORT` / `HOST` | Default `3000` / `127.0.0.1` |
+| Variable                                                   | Purpose                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------ |
+| `AI_PROVIDER`                                              | `ollama` (default) or `openrouter`                           |
+| `OPENROUTER_API_KEY`                                       | Required when using OpenRouter                               |
+| `OPENROUTER_MODEL`                                         | Optional, default `openai/gpt-4o-mini`                       |
+| `WOOCOMMERCE_URL`                                          | Store URL (HTTPS only)                                       |
+| `WOOCOMMERCE_CONSUMER_KEY` / `WOOCOMMERCE_CONSUMER_SECRET` | Read-only WooCommerce API keys                               |
+| `CHAT_API_KEY`                                             | Shared secret between WordPress and the API (32+ characters) |
+| `PORT` / `HOST`                                            | Default `3000` / `127.0.0.1`                                 |
 
 **Run**
 
@@ -151,7 +151,7 @@ drvomartin-ai-chat/       WordPress plugin (chat widget + server-side proxy)
 ## Known limitations
 
 - **Small evaluation sets** (10 development, 10 holdout, 18 catalog cases), each run once. The results show direction, not statistical confidence.
-- **The rate limiter counts per connecting IP, in memory.** Behind the WordPress proxy, all customers share one IP, so the global limit is 10 requests per minute. It needs a per-customer key passed from WordPress, and a shared store for more than one instance.
+- **Rate limiting is in memory**, so it works for one server instance only. Scaling out would need a shared store such as Redis.
 - **The small local model is slow** (about 7 s average) and misses rarer phrasings ("dlaka mačke", wood-bending → Bentwood). The rule layer covers known cases, not unknown ones.
 - **Rule-based language handling** covers known phrasings and the material dictionary. New wording needs new dictionary entries.
 - **Serbian only.**
@@ -163,7 +163,7 @@ drvomartin-ai-chat/       WordPress plugin (chat widget + server-side proxy)
 - [ ] Expand the evaluation set to 40+ cases (ambiguous, adversarial, no-answer)
 - [ ] Prompt-injection and "I don't know" guardrail tests
 - [ ] Semantic retrieval for FAQ and care content
-- [ ] Per-customer rate limiting forwarded from WordPress
+- [x] Per-visitor rate limiting: WordPress sends an anonymous HMAC visitor ID, plus a global safety limit
 - [ ] Cost and latency comparison: local model vs hosted model
 
 ---

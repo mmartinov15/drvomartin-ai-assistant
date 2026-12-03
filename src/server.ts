@@ -2,6 +2,7 @@ import "dotenv/config";
 import { createServer } from "node:http";
 import { answerCustomer } from "./services/customerAssistant.js";
 import { timingSafeEqual } from "node:crypto";
+import { createRateLimiter, getClientKey } from "./services/rateLimiter.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
@@ -17,10 +18,11 @@ const ALLOWED_ORIGINS = new Set([
   "https://www.drvomartin.com",
 ]);
 
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 10;
+// Per visitor: 10 requests per minute.
+const clientLimiter = createRateLimiter(60_000, 10);
 
-const requestCounts = new Map<string, { count: number; resetAt: number }>();
+// Whole API: safety ceiling against abuse and runaway costs.
+const globalLimiter = createRateLimiter(60_000, 60);
 
 const CHAT_API_KEY = process.env.CHAT_API_KEY;
 
@@ -37,26 +39,6 @@ function isAuthorized(value: string | undefined): boolean {
   return (
     provided.length === expected.length && timingSafeEqual(provided, expected)
   );
-}
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const record = requestCounts.get(ip);
-
-  if (!record || now >= record.resetAt) {
-    requestCounts.set(ip, {
-      count: 1,
-      resetAt: now + RATE_LIMIT_WINDOW_MS,
-    });
-    return false;
-  }
-
-  if (record.count >= RATE_LIMIT_MAX_REQUESTS) {
-    return true;
-  }
-
-  record.count++;
-  return false;
 }
 
 function sendJson(
@@ -104,9 +86,13 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    const ip = req.socket.remoteAddress ?? "unknown";
+    // Safe to read X-Client-Id only after the API key check.
+    const clientKey = getClientKey(req);
 
-    if (isRateLimited(ip)) {
+    if (
+      clientLimiter.isLimited(clientKey) ||
+      globalLimiter.isLimited("global")
+    ) {
       sendJson(res, 429, {
         error: "Too many requests. Please try again later.",
       });

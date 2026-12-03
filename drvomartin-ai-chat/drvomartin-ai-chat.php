@@ -171,6 +171,9 @@ function drvomartin_ai_handle_chat(WP_REST_Request $request)
             'headers' => [
                 'Content-Type' => 'application/json',
                 'X-API-Key' => DRVOMARTIN_AI_API_KEY,
+                // Anonymous visitor ID for per-visitor rate limiting.
+                // The raw IP never leaves WordPress.
+                'X-Client-Id' => hash_hmac('sha256', $ip, wp_salt('auth')),
             ],
             'body' => wp_json_encode([
                 'question' => $question,
