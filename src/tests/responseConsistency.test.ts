@@ -77,6 +77,56 @@ const tests: {
     },
     expectedIssues: 1,
   },
+  {
+    name: "Advice wording",
+    response: {
+      intent: "product_recommendation",
+      collection: "Other",
+      confidence: 0.9,
+      reply: "Savetujemo vam Steel Line kolekciju.",
+    },
+    expectedIssues: 1,
+  },
+  {
+    name: "Choice wording with extra words",
+    response: {
+      intent: "product_recommendation",
+      collection: "Other",
+      confidence: 0.9,
+      reply: "Odličan izbor bi bio Bentwood prsten.",
+    },
+    expectedIssues: 1,
+  },
+  {
+    name: "Negated advice",
+    response: {
+      intent: "product_recommendation",
+      collection: "Other",
+      confidence: 0.9,
+      reply: "Ne savetujemo Bentwood za ovaj zahtev.",
+    },
+    expectedIssues: 0,
+  },
+  {
+    name: "Mention without recommendation",
+    response: {
+      intent: "product_question",
+      collection: "Other",
+      confidence: 0.9,
+      reply: "Bentwood prstenje se izrađuje savijanjem drveta.",
+    },
+    expectedIssues: 0,
+  },
+  {
+    name: "Does not cross sentence boundary",
+    response: {
+      intent: "product_recommendation",
+      collection: "Other",
+      confidence: 0.9,
+      reply: "Predlažemo da nas kontaktirate. Bentwood je jedna od kolekcija.",
+    },
+    expectedIssues: 0,
+  },
 ];
 
 let passed = 0;

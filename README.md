@@ -64,7 +64,7 @@ The project has development, holdout and live-catalog evaluation sets, plus unit
 | ----------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------- |
 | Live WooCommerce catalog (`evals/runWooCatalogEvals.ts`)    | **18/18 passed**                    | Real products: collection, type, materials, exclusions, preferred models                  |
 | Holdout classification (`evals/run.ts holdout`, qwen3:1.7b) | Intent **100%**, collection **80%** | 10 unseen questions; average latency ~7.3 s, max 18.4 s                                   |
-| Response consistency validator                              | **6/7**                             | Regex validator misses rephrased recommendations, which is documented in `evals/results/` |
+| Response consistency validator | **12/12** | Was 6/7: it missed rephrased recommendations. Now covers advice and "best choice" wording, negation and sentence boundaries |
 | Memory rejection rules                                      | **20/20**                           | Fixed by adding "perje" forms to the material dictionary (was 19/20)                      |
 
 Failed cases and their causes are written up in `evals/results/`. The limitations are documented rather than hidden.
@@ -153,7 +153,7 @@ drvomartin-ai-chat/       WordPress plugin (chat widget + server-side proxy)
 - **Small evaluation sets** (10 development, 10 holdout, 18 catalog cases), each run once. The results show direction, not statistical confidence.
 - **Rate limiting is in memory**, so it works for one server instance only. Scaling out would need a shared store such as Redis.
 - **The small local model is slow** (about 7 s average) and misses rarer phrasings ("dlaka mačke", wood-bending → Bentwood). The rule layer covers known cases, not unknown ones.
-- **Rule-based language handling** covers known phrasings and the material dictionary. New wording needs new dictionary entries.
+- **Rule-based language handling** (negations, materials, recommendation phrases) covers known phrasings only. New wording needs new entries, so the consistency validator is a safety net, not a guarantee.
 - **Serbian only.**
 
 ## Roadmap
