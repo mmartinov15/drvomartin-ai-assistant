@@ -9,9 +9,11 @@
     "start": "node app.js",
     "dev": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "tsx src/scripts/runTests.ts",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:integration": "tsx src/scripts/runTests.ts integration",
+    "test:all": "tsx src/scripts/runTests.ts all"
   },
   "keywords": [],
   "author": "",

@@ -106,6 +106,9 @@ npm run typecheck    # type check without building
 **Test and evaluate**
 
 ```bash
+npm test                                        # unit tests (offline, no AI or store needed)
+npm run test:integration                        # tests that call the AI model or live WooCommerce
+npm run test:all                                # everything
 npx tsx src/tests/memoryRejection.test.ts       # any single test file
 npx tsx evals/run.ts development                # classification eval
 npx tsx evals/run.ts holdout                    # holdout eval
@@ -152,11 +155,11 @@ drvomartin-ai-chat/       WordPress plugin (chat widget + server-side proxy)
 - **The small local model is slow** (about 7 s average) and misses rarer phrasings ("dlaka mačke", wood-bending → Bentwood). The rule layer covers known cases, not unknown ones.
 - **Rule-based language handling** covers known phrasings and the material dictionary. New wording needs new dictionary entries.
 - **Serbian only.**
-- **No single test runner yet.** Tests are run file by file.
 
 ## Roadmap
 
-- [ ] One `npm test` command and CI on every push
+- [x] One `npm test` command (unit and integration suites separated)
+- [ ] CI on every push
 - [ ] Expand the evaluation set to 40+ cases (ambiguous, adversarial, no-answer)
 - [ ] Prompt-injection and "I don't know" guardrail tests
 - [ ] Semantic retrieval for FAQ and care content
