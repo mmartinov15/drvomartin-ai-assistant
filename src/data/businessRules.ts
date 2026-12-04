@@ -1,4 +1,9 @@
 export const businessRules = {
+  contact: {
+    phone: "+381 63 875 2008",
+    email: "info@drvomartin.com",
+  },
+
   urls: {
     contact: "https://drvomartin.com/kontaktirajte-nas/",
     weddingBands: "https://drvomartin.com/kategorija-proizvoda/burme/",

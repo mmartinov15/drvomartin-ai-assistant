@@ -270,7 +270,7 @@
               const link = createElement(
                 "a",
                 "dm-chat-link",
-                "Pogledajte proizvod",
+                linkLabel(url.pathname),
               );
 
               link.href = url.href;
@@ -414,3 +414,10 @@
     initChat();
   }
 })();
+
+// Button label based on where the link points.
+function linkLabel(pathname) {
+  if (pathname.includes("kontakt")) return "Kontaktirajte nas";
+  if (pathname.includes("kategorija-proizvoda")) return "Pogledajte ponudu";
+  return "Pogledajte proizvod";
+}

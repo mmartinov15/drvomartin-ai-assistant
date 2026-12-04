@@ -154,6 +154,7 @@ drvomartin-ai-chat/       WordPress plugin (chat widget + server-side proxy)
 - **Rate limiting is in memory**, so it works for one server instance only. Scaling out would need a shared store such as Redis.
 - **The small local model is slow** (about 7 s average) and misses rarer phrasings ("dlaka mačke", wood-bending → Bentwood). The rule layer covers known cases, not unknown ones.
 - **Rule-based language handling** (negations, materials, recommendation phrases) covers known phrasings only. New wording needs new entries, so the consistency validator is a safety net, not a guarantee.
+- **Single-turn answers.** Each message is answered on its own; a follow-up such as "size 56, olive" is not linked to the previous question yet.
 - **Serbian only.**
 
 ## Roadmap

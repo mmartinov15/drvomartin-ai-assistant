@@ -75,6 +75,12 @@ export async function processCustomerQuestion(
     requiredFeatures.delete(feature);
   }
 
+  // "standard" means a plain ring; it cannot be required together
+  // with a specific feature such as wire or epoxy.
+  if (requiredFeatures.size > 1) {
+    requiredFeatures.delete("standard");
+  }
+
   let collection: CollectionName | undefined;
 
   if (
@@ -86,6 +92,13 @@ export async function processCustomerQuestion(
 
   if (requiredFeatures.has("memory") || requiredFeatures.has("crystal")) {
     collection = "Steel Line";
+  } else if (
+    requiredFeatures.has("wire") ||
+    requiredFeatures.has("epoxy") ||
+    requiredFeatures.has("geometry")
+  ) {
+    // These features exist only in the Bentwood collection.
+    collection = "Bentwood";
   }
 
   if (

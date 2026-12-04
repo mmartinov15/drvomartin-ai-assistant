@@ -172,7 +172,16 @@ export function findMatchingProducts(
       continue;
     }
 
-    // 6. Fixed and selectable materials.
+    // 6. Memory products only when the customer asks for a keepsake.
+    if (
+      productFeatures.includes("memory") &&
+      !requiredFeatures.has("memory") &&
+      !(options.purposes ?? []).includes("memory")
+    ) {
+      continue;
+    }
+
+    // 7. Fixed and selectable materials.
     const materials = getProductMaterials(product);
 
     const hasExcludedMaterial = materials.fixed.some((material) =>
@@ -193,7 +202,7 @@ export function findMatchingProducts(
       searchableMaterials.has(normalizeText(material)),
     );
 
-    // 7. Required material matching.
+    // 8. Required material matching.
     if (matchedTerms.length !== requestedMaterials.length) {
       continue;
     }

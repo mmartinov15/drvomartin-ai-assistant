@@ -6,6 +6,14 @@ import { buildProductRecommendationResponse } from "./productRecommendationRespo
 import { normalizeText } from "../utils/normalizeText.js";
 import { createResponseContext } from "./responseContext.js";
 
+function contactLine(): string {
+  return (
+    `Pozovite nas na ${businessRules.contact.phone}, ` +
+    `pišite na ${businessRules.contact.email} ` +
+    `ili nam pošaljite poruku: ${businessRules.urls.contact}`
+  );
+}
+
 export function buildBusinessResponse(
   decision: ResponseDecision,
   matches: ProductMatch[],
@@ -155,16 +163,13 @@ export function buildBusinessResponse(
         parts.push(businessRules.unavailableProducts.contactMessage);
       }
 
-      parts.push(`Kontaktirajte nas: ${businessRules.urls.contact}`);
+      parts.push(contactLine());
 
       return parts.join(" ");
     }
 
     case "custom_order": {
-      return (
-        businessRules.customOrders.contactMessage +
-        ` Kontaktirajte nas: ${businessRules.urls.contact}`
-      );
+      return businessRules.customOrders.contactMessage + " " + contactLine();
     }
 
     case "product_recommendation": {

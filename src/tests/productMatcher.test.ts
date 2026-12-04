@@ -17,8 +17,10 @@ const steelMatches = findMatchingProducts("Želim Steel Line prsten.", {
   collection: "Steel Line",
 });
 
-assert.equal(steelMatches.length, 3);
-console.log("PASS: Collection search without materials");
+// Memory products appear only when the customer asks for a keepsake.
+assert.equal(steelMatches.length, 2);
+assert.ok(steelMatches.every((match) => match.product.collection !== "Memory"));
+console.log("PASS: Collection search without materials excludes Memory");
 
 const memoryMatches = findMatchingProducts("Želim Memory prsten.", {
   collection: "Steel Line",
