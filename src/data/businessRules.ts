@@ -2,11 +2,15 @@ export const businessRules = {
   contact: {
     phone: "+381 63 875 2008",
     email: "info@drvomartin.com",
+    instagram: "@drvo.martin",
+    hours: "pon–pet od 9 do 17h",
   },
 
   urls: {
     contact: "https://drvomartin.com/kontaktirajte-nas/",
     weddingBands: "https://drvomartin.com/kategorija-proizvoda/burme/",
+    shop: "https://drvomartin.com/shop/",
+    ringSizer: "https://drvomartin.com/product/merac-za-prstenje/",
   },
 
   memory: {

@@ -11,6 +11,7 @@ import { extractRequestConstraints } from "./requestConstraints.js";
 import { findMatchingProducts, type ProductMatch } from "./productMatcher.js";
 
 import { decideResponse } from "./responseDecision.js";
+import { matchStoreFaq } from "./storeFaq.js";
 import { buildBusinessResponse } from "./businessResponseBuilder.js";
 
 import type {
@@ -29,6 +30,7 @@ export interface PipelineResult {
   classification: Classification;
   reply: string;
   matchedProducts: ProductMatch[];
+  faqTopic?: string;
 }
 
 export async function processCustomerQuestion(
@@ -39,6 +41,27 @@ export async function processCustomerQuestion(
 
   if (!normalizedQuestion) {
     throw new Error("Customer question cannot be empty");
+  }
+
+  // Step 0: General store questions are answered from verified facts,
+  // without calling the AI model.
+  const faq = matchStoreFaq(normalizedQuestion);
+
+  if (faq) {
+    return {
+      question: normalizedQuestion,
+      classification: {
+        intent: "other",
+        collection: "Other",
+        productType: null,
+        productFeatures: [],
+        purposes: [],
+        confidence: 1,
+      },
+      reply: faq.answer,
+      matchedProducts: [],
+      faqTopic: faq.topic,
+    };
   }
 
   // Step 1: Classify customer request.
