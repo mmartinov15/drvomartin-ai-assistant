@@ -4,6 +4,8 @@ An AI shopping assistant for [drvomartin.com](https://drvomartin.com), a WooComm
 
 Built as the main project of a six-week Forward Deployed AI Engineer program. The focus is on reliability over cleverness: **the LLM interprets the customer, and code decides what is true.**
 
+DEMO link 'https://www.loom.com/share/630be058779b4f789e0b5d0b1c20ba77'
+
 ---
 
 ## The business problem
