@@ -13,10 +13,18 @@ dist/
 *.log
 
 # Editor and OS files
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .DS_Store
 Thumbs.db
 
 # Local auto-commit tooling
 auto-commit-watch.ps1
 auto-commit.log
+
+.env
+.env.*
+!.env.example
+
+reports/

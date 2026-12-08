@@ -1,4 +1,3 @@
-
 import type { EvalCase } from "./dataset.js";
 
 export const holdoutDataset: EvalCase[] = [
@@ -46,7 +45,8 @@ export const holdoutDataset: EvalCase[] = [
   },
   {
     id: 18,
-    question: "Možete li mi objasniti razliku između čelika i drveta u Steel Line prstenu?",
+    question:
+      "Možete li mi objasniti razliku između čelika i drveta u Steel Line prstenu?",
     expectedCollection: "Steel Line",
     expectedIntent: "product_question",
   },

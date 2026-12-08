@@ -1,4 +1,3 @@
-
 import { classifyQuestion } from "../src/services/classifier.js";
 import { evaluationDataset } from "./dataset.js";
 
@@ -10,11 +9,9 @@ const results = [];
 for (const testCase of evaluationDataset) {
   const result = await classifyQuestion(testCase.question);
 
-  const intentCorrect =
-    result.intent === testCase.expectedIntent;
+  const intentCorrect = result.intent === testCase.expectedIntent;
 
-  const collectionCorrect =
-    result.collection === testCase.expectedCollection;
+  const collectionCorrect = result.collection === testCase.expectedCollection;
 
   if (intentCorrect) intentPassed++;
   if (collectionCorrect) collectionPassed++;
@@ -33,11 +30,8 @@ for (const testCase of evaluationDataset) {
 
 console.table(results);
 
-
 const failedCases = results.filter(
-  (item) =>
-    !item.intentCorrect ||
-    !item.collectionCorrect
+  (item) => !item.intentCorrect || !item.collectionCorrect,
 );
 
 console.log("\nFAILED CASES");
@@ -48,11 +42,8 @@ if (failedCases.length === 0) {
   console.table(failedCases);
 }
 
-
 console.log("\nCLASSIFIER EVALUATION");
+console.log(`Intent accuracy: ${intentPassed}/${evaluationDataset.length}`);
 console.log(
-  `Intent accuracy: ${intentPassed}/${evaluationDataset.length}`
-);
-console.log(
-  `Collection accuracy: ${collectionPassed}/${evaluationDataset.length}`
+  `Collection accuracy: ${collectionPassed}/${evaluationDataset.length}`,
 );

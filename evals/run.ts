@@ -1,4 +1,3 @@
-
 import { askAI } from "../src/services/ai.js";
 import { evaluationDataset } from "./dataset.js";
 import { holdoutDataset } from "./holdout.js";
@@ -6,15 +5,10 @@ import { holdoutDataset } from "./holdout.js";
 const mode = process.argv[2] ?? "development";
 
 if (mode !== "development" && mode !== "holdout") {
-  throw new Error(
-    "Invalid mode. Use development or holdout."
-  );
+  throw new Error("Invalid mode. Use development or holdout.");
 }
 
-const dataset =
-  mode === "holdout"
-    ? holdoutDataset
-    : evaluationDataset;
+const dataset = mode === "holdout" ? holdoutDataset : evaluationDataset;
 
 console.log(`Evaluation mode: ${mode}`);
 console.log(`Number of test cases: ${dataset.length}`);
@@ -30,15 +24,12 @@ async function runEvaluation() {
     try {
       const response = await askAI(testCase.question);
 
-      const latency = Math.round(
-        performance.now() - startTime
-      );
+      const latency = Math.round(performance.now() - startTime);
 
       const collectionCorrect =
         response.collection === testCase.expectedCollection;
 
-      const intentCorrect =
-        response.intent === testCase.expectedIntent;
+      const intentCorrect = response.intent === testCase.expectedIntent;
 
       results.push({
         id: testCase.id,
@@ -53,14 +44,11 @@ async function runEvaluation() {
 
       console.log(
         `Test ${testCase.id}: ` +
-        `Collection ${collectionCorrect ? "PASS" : "FAIL"}, ` +
-        `Intent ${intentCorrect ? "PASS" : "FAIL"}`
+          `Collection ${collectionCorrect ? "PASS" : "FAIL"}, ` +
+          `Intent ${intentCorrect ? "PASS" : "FAIL"}`,
       );
-
     } catch (error) {
-      const latency = Math.round(
-        performance.now() - startTime
-      );
+      const latency = Math.round(performance.now() - startTime);
 
       results.push({
         id: testCase.id,
@@ -73,10 +61,7 @@ async function runEvaluation() {
         actualIntent: "ERROR",
       });
 
-      console.error(
-        `Test ${testCase.id} failed:`,
-        error
-      );
+      console.error(`Test ${testCase.id} failed:`, error);
     }
   }
 
@@ -84,9 +69,7 @@ async function runEvaluation() {
   console.table(results);
 
   const failedTests = results.filter(
-    (result)=>
-      result.collection !== "PASS" || 
-    result.intent !== "PASS" 
+    (result) => result.collection !== "PASS" || result.intent !== "PASS",
   );
 
   console.log("/nfailed Tests:");
@@ -95,20 +78,16 @@ async function runEvaluation() {
   const total = results.length;
 
   const collectionPassed = results.filter(
-    (r) => r.collection === "PASS"
+    (r) => r.collection === "PASS",
   ).length;
 
-  const intentPassed = results.filter(
-    (r) => r.intent === "PASS"
-  ).length;
+  const intentPassed = results.filter((r) => r.intent === "PASS").length;
 
   console.log("\nSummary:");
   console.log(
-    `Collection Accuracy: ${((collectionPassed / total) * 100).toFixed(1)}%`
+    `Collection Accuracy: ${((collectionPassed / total) * 100).toFixed(1)}%`,
   );
-  console.log(
-    `Intent Accuracy: ${((intentPassed / total) * 100).toFixed(1)}%`
-  );
+  console.log(`Intent Accuracy: ${((intentPassed / total) * 100).toFixed(1)}%`);
 }
 
 runEvaluation().catch(console.error);

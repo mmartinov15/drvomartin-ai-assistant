@@ -1,0 +1,340 @@
+# **drvomARTin AI Chat — Deployment procedura**
+
+Kompletna procedura za svako naredno ažuriranje Node.js backenda i WordPress plugina, sa ispravljenim lokalnim putanjama.
+
+## **1. Lokacije projekta**
+
+| Komponenta       | Lokacija                                      |
+| ---------------- | --------------------------------------------- |
+| Lokalni projekat | `D:\AI curs projekti\drvomartin-ai-assistant` |
+| Lokalni plugin   | `drvomartin-ai-assistant\drvomartin-ai-chat`  |
+| Node.js server   | `/home/nqqnqwbv/drvomartin-ai/`               |
+| Backend URL      | `https://ai.drvomartin.com`                   |
+| WordPress        | `https://drvomartin.com`                      |
+
+# **A. Node.js backend update**
+
+### **A1. Provera i build aplikacije**
+
+U VS Code PowerShell terminalu:
+
+```
+cd "D:\AI curs projekti\drvomartin-ai-assistant"
+```
+
+```
+npm run typecheck
+npx tsc --project src/tests/tsconfig.json --noEmit
+npm run build
+```
+
+Proveri Git status:
+
+```
+git status --short
+git log -1 --oneline
+```
+
+### **A2. Kreiranje ZIP arhive**
+
+```
+Compress-Archive -Path dist,package.json,package-lock.json,app.js -DestinationPath ..\drvomartin-ai-backend.zip -Force
+```
+
+Otvori folder sa arhivom:
+
+```
+explorer ..
+```
+
+Arhiva se nalazi na:
+
+```
+D:\AI curs projekti\drvomartin-ai-backend.zip
+```
+
+### **A3. Upload na server**
+
+Otvori **cPanel → File Manager** i idi u:
+
+```
+/home/nqqnqwbv/drvomartin-ai/
+```
+
+Uradi sledeće:
+
+1. Napravi backup postojeće verzije.
+2. Uploaduj `drvomartin-ai-backend.zip`.
+3. Zaustavi Node.js aplikaciju kroz Setup Node.js App.
+4. Obriši stari `dist` folder.
+5. Raspakuj novu ZIP arhivu uz zamenu postojećih fajlova.
+6. Proveri strukturu foldera.
+
+&#x20;**drvomartin-ai/**
+
+&#x20;dist/
+
+&#x20;server.js
+
+&#x20;services/
+
+&#x20;data/
+
+&#x20;schemas/
+
+&#x20;utils/
+
+&#x20;app.js
+
+&#x20;package.json
+
+&#x20;package-lock.json
+
+&#x20;node_modules
+
+&#x20;stderr.log
+
+**Ne briši niti menjaj:**
+
+- Environment variables i API ključeve.
+- `node_modules` simbolički link.
+- Postojeću konfiguraciju Node.js aplikacije.
+- `.env` fajl, ukoliko postoji na serveru.
+
+### **A4. Pokretanje aplikacije**
+
+Otvori **cPanel → Setup Node.js App**.
+
+| Podešavanje              | Vrednost            |
+| ------------------------ | ------------------- |
+| Node.js version          | 22.23.5             |
+| Application mode         | Production          |
+| Application root         | `drvomartin-ai`     |
+| Application URL          | `ai.drvomartin.com` |
+| Application startup file | `app.js`            |
+
+Ako su menjane zavisnosti u `package.json` ili `package-lock.json`, klikni na **Run NPM Install**.
+
+Pokreni aplikaciju preko **Start Application**, odnosno **Restart Application** ako je već pokrenuta.
+
+### **A5. Provera backenda**
+
+Otvori:
+
+[https://ai.drvomartin.com/health](https://ai.drvomartin.com/health)
+
+Ako endpoint vraća HTTP 200, nastavi na ažuriranje plugina.
+
+Ako dobiješ grešku 404 ili 500, proveri status aplikacije i `stderr.log`.
+
+# **B. WordPress plugin update**
+
+### **B1. Provera lokalnih fajlova**
+
+Iz istog VS Code terminala:
+
+```
+Get-ChildItem .\drvomartin-ai-chat -Recurse
+```
+
+Proveri JavaScript:
+
+```
+node --check .\drvomartin-ai-chat\assets\chat.js
+```
+
+### **B2. Ažuriranje verzije plugina**
+
+Otvori glavni PHP fajl:
+
+```
+code .\drvomartin-ai-chat\drvomartin-ai-chat.php
+```
+
+Promeni broj verzije u PHP headeru:
+
+```
+Version: 1.2.3
+```
+
+Uskladi i eventualnu konstantu za verzionisanje CSS i JS fajlova.
+
+Na primer, ako je trenutna verzija `1.2.3`, sledeća može biti `1.2.4`.
+
+Sačuvaj fajl pomoću `Ctrl + S`.
+
+Proveri da li je promena sačuvana:
+
+```
+Select-String -Path .\drvomartin-ai-chat\drvomartin-ai-chat.php -Pattern "Version|VERSION"
+```
+
+### **B3. Kreiranje ZIP arhive**
+
+Koristi ovaj generator komande kako ne bi svaki put ručno menjala naziv arhive.
+
+Nova verzija plugina
+
+PowerShell komanda
+
+tar -a -cf ..\drvomartin-ai-chat-v1.2.3.zip drvomartin-ai-chat/drvomartin-ai-chat.php drvomartin-ai-chat/assets
+
+&#x20;Kopiraj komanduArhiva: drvomartin-ai-chat-v1.2.3.zip
+
+### **B4. Provera ZIP arhive**
+
+tar -tf ..\drvomartin-ai-chat-v1.2.3.zip
+
+&#x20;Kopiraj komandu
+
+Očekivana struktura:
+
+&#x20;**drvomartin-ai-chat/**
+
+&#x20;drvomartin-ai-chat.php
+
+&#x20;assets/
+
+&#x20;chat.js
+
+&#x20;chat.css
+
+&#x20;drvomartin-chat-logo.png
+
+Otvori folder:
+
+```
+explorer ..
+```
+
+### **B5. Upload u WordPress**
+
+Otvori [WordPress → Add New Plugin](https://drvomartin.com/wp-admin/plugin-install.php?utm_source=chatgpt.com).
+
+1. Napravi backup trenutno instaliranog plugina.
+2. Klikni na **Upload Plugin**.
+3. Izaberi novu ZIP arhivu.
+4. Klikni na **Install Now**.
+5. Proveri postojeću i novu verziju na ekranu za poređenje.
+6. Klikni na **Replace current with uploaded**.
+7. Aktiviraj plugin ako nije aktivan.
+8. Očisti WordPress cache i CDN cache ako ga koristiš.
+
+Normalno je da WordPress prepoznaje oba plugina kao isti plugin. Naziv direktorijuma i glavnog PHP fajla ne treba menjati.
+
+### **B6. Git commit**
+
+Nakon uspešnog ažuriranja:
+
+git add drvomartin-ai-chat\
+git commit -m "chore: update WordPress chat plugin to v1.2.3"\
+git status --short
+
+&#x20;Kopiraj komande
+
+Pre commita proveri da folder plugina ne sadrži neželjene fajlove ili poverljive podatke.
+
+# **C. Testiranje nakon deploymenta**
+
+Otvori sajt u Incognito prozoru.
+
+## **Deployment checklist**
+
+## **0/22**
+
+#### **Backend**
+
+TypeScript provera uspešna
+
+Build uspešan
+
+Backup napravljen
+
+Nova arhiva raspakovana
+
+Node.js aplikacija pokrenuta
+
+Health endpoint radi
+
+#### **WordPress plugin**
+
+JavaScript provera uspešna
+
+Broj verzije promenjen
+
+ZIP arhiva proverena
+
+Backup plugina napravljen
+
+Plugin ažuriran i aktivan
+
+Cache očišćen
+
+#### **Funkcionalno testiranje**
+
+Chat se otvara i zatvara
+
+Logo i dizajn su ispravni
+
+Slanje i primanje poruka
+
+Preporuke proizvoda
+
+Negativne preferencije
+
+Nekompatibilne kombinacije
+
+Memory upućuje na kontakt
+
+Linkovi proizvoda rade
+
+Mobilni prikaz
+
+Git commit završen
+
+Resetuj checklistu
+
+## **D. Test poruke za chat**
+
+| Poruka                                           | Očekivano ponašanje                  |
+| ------------------------------------------------ | ------------------------------------ |
+| Želim prsten.                                    | Pitanje o preferencijama             |
+| Želim verenički prsten.                          | Moderna i dodatna pitanja            |
+| Želim prsten od masline.                         | Relevantan proizvod                  |
+| Želim prsten od masline, bez oraha.              | Poštovanje izbora materijala         |
+| Želim Bentwood sa ametistom.                     | Kontakt za proveru mogućnosti izrade |
+| Želim prsten sa dečjom kosom.                    | Memory i kontakt                     |
+| Želim prsten sa ametistom, bez gorskog kristala. | Preporuka sa ametistom               |
+| Želim merač veličine.                            | Besplatan merač                      |
+| Tražim burme.                                    | Preporuka kategorije                 |
+| Koliko košta dostava?                            | Informativni odgovor                 |
+
+## **E. Vraćanje prethodne verzije ako nešto ne radi**
+
+| Problem                    | Rešenje                                                                                                    |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Backend ne radi            | Zaustavi aplikaciju, vrati backup fajlove, po potrebi instaliraj prethodne zavisnosti i pokreni aplikaciju |
+| Health vraća 404           | Proveri Application URL, startup file i status aplikacije                                                  |
+| Health vraća 500           | Proveri `stderr.log`                                                                                       |
+| Plugin izaziva fatal error | Proveri PHP error log i vrati prethodni plugin                                                             |
+| Prikazuje se stari dizajn  | Proveri verzionisanje CSS/JS i očisti cache                                                                |
+| Chat ne šalje poruke       | Proveri backend, REST proxy i API konfiguraciju                                                            |
+
+## **Kada se ažurira koja komponenta?**
+
+| Izmena                      | Node.js | WP plugin  |
+| --------------------------- | ------- | ---------- |
+| AI klasifikacija            | Da      | Ne         |
+| Pravila preporučivanja      | Da      | Ne         |
+| Prepoznavanje materijala    | Da      | Ne         |
+| WooCommerce integracija     | Da      | Ne         |
+| Tekstovi odgovora asistenta | Da      | Ne         |
+| Dizajn chat prozora         | Ne      | Da         |
+| Logo, CSS, dugmad           | Ne      | Da         |
+| JavaScript interfejs        | Ne      | Da         |
+| PHP REST proxy              | Ne      | Da         |
+| Promena API strukture       | Da      | Po potrebi |
+
+**Važne napomene:** broj verzije `1.2.3` je primer — proveri stvarnu lokalnu i instaliranu verziju pre svakog ažuriranja. Samo povećanje broja verzije ne rešava PHP fatal error. Takođe, pojedini testovi ponašanja iz sekcije D predstavljaju cilj konačne verzije asistenta, jer još nismo završili sve faze razvoja.
+
+Ovu proceduru možeš koristiti kao standardni deployment checklist za sva naredna ažuriranja drvomARTin AI asistenta.

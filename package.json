@@ -5,17 +5,27 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc",
+    "start": "node app.js",
+    "dev": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx src/scripts/runTests.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:integration": "tsx src/scripts/runTests.ts integration",
+    "test:all": "tsx src/scripts/runTests.ts all"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "prettier": "^3.9.10",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "dotenv": "^18.0.10",
     "zod": "^4.6.7"
   }
 }
