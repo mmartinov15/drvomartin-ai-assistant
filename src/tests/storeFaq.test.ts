@@ -16,6 +16,7 @@ const faqCases: Array<[string, string]> = [
   ["koje su cene prstenja", "prices"],
   ["Da li može kasnije da se promeni veličina?", "resizing"],
   ["Kako se plaća?", "payment"],
+  ["kako da platim", "payment"],
   ["Šta ako prsten izgubi sjaj, imate li garanciju?", "returns"],
   ["Koliko košta dostava?", "delivery"],
   ["Da li imate Steel Line prsten od zlata?", "metals"],

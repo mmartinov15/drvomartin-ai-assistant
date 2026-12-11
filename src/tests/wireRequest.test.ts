@@ -6,6 +6,8 @@ import type { Classification } from "../schemas/classification.js";
 
 // Regression: a request for a ring with wire ("sa žicom") must return a
 // Bentwood wire ring, whatever extra guesses the AI model adds.
+// A request without a named wood gets the category link (categoryRouter);
+// with a named wood it goes through the product matcher, tested here.
 
 const catalog: CatalogProduct[] = [
   {
@@ -61,7 +63,7 @@ for (const guess of aiGuesses) {
   const name = `AI guess ${JSON.stringify(guess)}`;
 
   try {
-    const result = await processCustomerQuestion("Tražim prsten sa žicom.", {
+    const result = await processCustomerQuestion("Tražim prsten od oraha sa žicom.", {
       classifier,
       catalog,
     });

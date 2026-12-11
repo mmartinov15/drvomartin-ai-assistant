@@ -4,8 +4,9 @@ import { findMatchingProducts } from "../services/productMatcher.js";
 
 const wooProducts = await fetchWooProducts(1, 20);
 
+// Memory rings (hair, fur) are intentionally out of stock: they are made on
+// request after contact, so the matcher must still find them.
 const catalog = wooProducts
-  .filter((product) => product.stock_status === "instock")
   .map(mapWooProduct)
   .filter((product) => product !== null);
 
@@ -23,10 +24,12 @@ const cases = [
   {
     question: "Želim prsten sa dečjom kosom",
     expectedId: "30269",
+    memory: true,
   },
   {
     question: "Tražim prsten sa dlakom ljubimca",
     expectedId: "30280",
+    memory: true,
   },
   {
     question: "Želim prsten od amaranta i tikovine",
@@ -35,11 +38,19 @@ const cases = [
   {
     question: "Želim burme sa dlakom ljubimca",
     expectedId: "30275",
+    memory: true,
   },
 ];
 
 for (const testCase of cases) {
-  const matches = findMatchingProducts(testCase.question, { catalog });
+  // Memory products are shown only when the classifier asks for them
+  // (productFeatures: ["memory"]), the same way the pipeline calls the matcher.
+  const matches = findMatchingProducts(testCase.question, {
+    catalog,
+    ...("memory" in testCase && testCase.memory
+      ? { productFeatures: ["memory" as const] }
+      : {}),
+  });
 
   console.log(`\nQuestion: ${testCase.question}`);
 

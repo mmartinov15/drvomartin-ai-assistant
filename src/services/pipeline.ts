@@ -12,6 +12,7 @@ import { findMatchingProducts, type ProductMatch } from "./productMatcher.js";
 
 import { decideResponse } from "./responseDecision.js";
 import { matchStoreFaq } from "./storeFaq.js";
+import { matchCategoryRequest } from "./categoryRouter.js";
 import { buildBusinessResponse } from "./businessResponseBuilder.js";
 
 import type {
@@ -31,6 +32,7 @@ export interface PipelineResult {
   reply: string;
   matchedProducts: ProductMatch[];
   faqTopic?: string;
+  categoryRoute?: string;
 }
 
 export async function processCustomerQuestion(
@@ -61,6 +63,27 @@ export async function processCustomerQuestion(
       reply: faq.answer,
       matchedProducts: [],
       faqTopic: faq.topic,
+    };
+  }
+
+  // Step 0b: Broad requests (wire, epoxy, steel and wood, engagement)
+  // go straight to the right shop category.
+  const category = matchCategoryRequest(normalizedQuestion);
+
+  if (category) {
+    return {
+      question: normalizedQuestion,
+      classification: {
+        intent: "product_recommendation",
+        collection: category.collection,
+        productType: category.productType,
+        productFeatures: [],
+        purposes: category.route === "engagement" ? ["engagement"] : [],
+        confidence: 1,
+      },
+      reply: category.answer,
+      matchedProducts: [],
+      categoryRoute: category.route,
     };
   }
 

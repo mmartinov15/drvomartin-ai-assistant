@@ -11,6 +11,16 @@ export const businessRules = {
     weddingBands: "https://drvomartin.com/kategorija-proizvoda/burme/",
     shop: "https://drvomartin.com/shop/",
     ringSizer: "https://drvomartin.com/product/merac-za-prstenje/",
+    engagementModel: "https://drvomartin.com/product/prsten-moderna/",
+    bentwoodRings: "https://drvomartin.com/kategorija-proizvoda/prstenje/bentwood-prstenje/",
+    wireRings: "https://drvomartin.com/kategorija-proizvoda/prstenje/bentwood-prstenje/bentwood-sa-zicom/",
+    epoxyRings: "https://drvomartin.com/kategorija-proizvoda/prstenje/bentwood-prstenje/bentwood-epoxy/",
+    geometry: "https://drvomartin.com/kategorija-proizvoda/prstenje/bentwood-prstenje/geometrija/",
+    steelRings: "https://drvomartin.com/kategorija-proizvoda/prstenje/steel-line-prstenje-sa-drvetom/",
+    bentwoodBands: "https://drvomartin.com/kategorija-proizvoda/burme/bentwood-burme/",
+    wireBands: "https://drvomartin.com/kategorija-proizvoda/burme/bentwood-burme/bentwood-sa-zicom-burme/",
+    epoxyBands: "https://drvomartin.com/kategorija-proizvoda/burme/bentwood-burme/bentwood-epoxy-burme/",
+    steelBands: "https://drvomartin.com/kategorija-proizvoda/burme/metal-i-drvo-burme/",
   },
 
   memory: {

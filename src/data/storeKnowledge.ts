@@ -69,7 +69,7 @@ export const storeFaq: StoreFaqEntry[] = [
   },
   {
     topic: "payment",
-    patterns: [/\bplac\w*/u, /\bpouzec\w*/u, /\bkartic\w*/u, /\buplat\w*/u],
+    patterns: [/\bplac\w*/u, /\bplat(i|im|imo|ite|iti)\b/u, /\bpouzec\w*/u, /\bkartic\w*/u, /\buplat\w*/u],
     answer:
       "U Srbiji se plaća pouzećem. Za slanje u inostranstvo plaćanje je unapred, karticom ili uplatom na račun.",
   },

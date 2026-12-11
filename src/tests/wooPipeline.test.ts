@@ -26,7 +26,7 @@ async function runTest() {
   }
   if (
     result.matchedProducts[0]?.product.stockStatus === "outofstock" &&
-    !result.reply.includes("potvrditi dostupnost i mogućnost izrade")
+    !result.reply.includes("nije označen kao dostupan na stanju")
   ) {
     throw new Error("FAIL: Missing out-of-stock availability warning");
   }

@@ -37,8 +37,10 @@ async function testNegativeRequest() {
       result.reply.toLowerCase().includes(collection.toLowerCase()),
   );
 
+  // A plain wooden ring is a Bentwood ring, so Bentwood may be mentioned.
+  const allowedCollections = [result.collection, "Bentwood"];
   const inconsistentCollections = mentionedCollections.filter(
-    (collection) => collection !== result.collection,
+    (collection) => !allowedCollections.includes(collection),
   );
 
   if (inconsistentCollections.length === 0) {

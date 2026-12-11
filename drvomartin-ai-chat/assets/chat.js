@@ -212,7 +212,14 @@
       "Ručno izrađeno. Lično odabrano.",
     );
 
-    footer.append(form, signature);
+    // AI disclosure and privacy notice.
+    const notice = createElement(
+      "div",
+      "dm-chat-signature",
+      "AI asistent, može da pogreši. Ne unosite lične podatke.",
+    );
+
+    footer.append(form, notice, signature);
 
     panel.append(header, content, footer);
     root.append(panel, toggle);
